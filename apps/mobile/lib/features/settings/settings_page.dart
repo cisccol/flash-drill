@@ -195,7 +195,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    '所有 AI 模型密钥均安全保存在网关服务器端，客户端仅使用访问口令连接，不存放上游 API Key。',
+                    '所有 AI 模型密钥均安全保存在网关服务器端，客户端不存放上游 API Key。未配置网关时，手机体验版默认使用内置离线演示模式；填入真实 AI 网关地址和口令后即刻无缝切换为真 AI。',
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),

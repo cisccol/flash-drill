@@ -11,6 +11,7 @@ import '../core/database/practice_repository.dart';
 import '../core/database/question_bank_repository.dart';
 import '../core/network/gateway_client.dart';
 import '../core/network/gateway_settings.dart';
+import '../core/network/local_demo_gateway.dart';
 import '../core/pdf/exam_paper_builder.dart';
 import '../core/storage/backup_service.dart';
 import '../core/storage/file_export.dart';
@@ -68,8 +69,9 @@ final sampleDataSeederProvider = Provider<SampleDataSeeder>(
   ),
 );
 
-/// Resolves a configured gateway client; on local Web preview falls back to
-/// the local mock gateway when no URL has been configured yet.
+/// Resolves a configured gateway client; when no live gateway URL has been
+/// configured yet, uses the local mock gateway on Web preview or the built-in
+/// offline demo client on Android/iOS so every trial flow works out of the box.
 Future<GatewayClient?> resolveGatewayClient(WidgetRef ref) async {
   final store = ref.read(gatewaySettingsProvider);
   final saved = await store.client();
@@ -81,7 +83,7 @@ Future<GatewayClient?> resolveGatewayClient(WidgetRef ref) async {
       deviceId: 'web-preview-device',
     );
   }
-  return null;
+  return LocalDemoGatewayClient();
 }
 
 final savedMistakesProvider = StreamProvider<List<Mistake>>(

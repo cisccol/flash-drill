@@ -3,6 +3,8 @@ import 'dart:typed_data';
 
 import 'package:drift/drift.dart' show Value;
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -155,6 +157,29 @@ class _CaptureMistakePageState extends ConsumerState<CaptureMistakePage> {
       return _customSubjectController.text.trim();
     }
     return _subject;
+  }
+
+  Future<void> _capturePhoto({required bool isFigure}) async {
+    final picked = await ImagePicker().pickImage(
+      source: ImageSource.camera,
+      maxWidth: 1600,
+      imageQuality: 82,
+    );
+    if (picked == null) return;
+    final bytes = await picked.readAsBytes();
+    if (bytes.isEmpty || !mounted) return;
+    setState(() {
+      if (isFigure) {
+        _figureBytes = bytes;
+        _figureExt = 'jpg';
+        _savedFigurePath = null;
+      } else {
+        _originalBytes = bytes;
+        _originalExt = 'jpg';
+        _savedOriginalPath = null;
+        _source = 'camera';
+      }
+    });
   }
 
   Future<void> _pickImage({required bool isFigure}) async {
@@ -445,11 +470,17 @@ class _CaptureMistakePageState extends ConsumerState<CaptureMistakePage> {
                           spacing: 10,
                           runSpacing: 10,
                           children: [
+                            if (!kIsWeb)
+                              FilledButton.tonalIcon(
+                                onPressed: () => _capturePhoto(isFigure: false),
+                                icon: const Icon(Icons.camera_alt_outlined),
+                                label: const Text('拍照录题'),
+                              ),
                             OutlinedButton.icon(
                               onPressed: () => _pickImage(isFigure: false),
                               icon: const Icon(Icons.add_photo_alternate_outlined),
                               label: Text(
-                                _originalBytes == null ? '选择原题图片' : '更换原题图片',
+                                _originalBytes == null ? '相册选原题图' : '更换原题图',
                               ),
                             ),
                             OutlinedButton.icon(

@@ -6,6 +6,8 @@ import 'package:smart_mistake_book/core/database/app_database.dart';
 import 'package:smart_mistake_book/core/database/knowledge_repository.dart';
 import 'package:smart_mistake_book/core/database/mistake_repository.dart';
 import 'package:smart_mistake_book/core/database/question_bank_repository.dart';
+import 'package:smart_mistake_book/core/network/gateway_dtos.dart';
+import 'package:smart_mistake_book/core/network/local_demo_gateway.dart';
 import 'package:smart_mistake_book/core/pdf/exam_paper_builder.dart';
 import 'package:smart_mistake_book/core/storage/backup_service.dart';
 import 'package:smart_mistake_book/core/storage/media_store.dart';
@@ -201,5 +203,51 @@ void main() {
     expect(html, contains('考前核心重点速览'));
     expect(html, contains('参考答案与解析'));
     expect(html, contains('window.print()'));
+  });
+
+  test('LocalDemoGatewayClient serves valid offline responses for all endpoints', () async {
+    final demo = LocalDemoGatewayClient();
+    expect((await demo.health()).status, 'ok');
+    final ocr = await demo.analyze(
+      const OcrRequest(imageBase64: '/9j/2Q==', existingTags: ['二次函数']),
+    );
+    expect(ocr.stem, isNotEmpty);
+    final variants = await demo.generateVariants(
+      const VariantRequest(
+        sourceMistake: SourceMistake(
+          stage: StudyStage.juniorHigh,
+          subject: 'math',
+          questionType: QuestionType.singleChoice,
+          difficulty: 3,
+          stem: '测试题干',
+          knowledgeTags: ['二次函数'],
+        ),
+        count: 2,
+      ),
+    );
+    expect(variants.variants.length, 2);
+    final extracted = await demo.extractKnowledge(
+      const KnowledgeExtractRequest(
+        stage: StudyStage.university,
+        subject: '线性代数',
+        materialTitle: '线代期末',
+        sourceType: OutlineSourceType.markdown,
+        textContent: '# 第一章\n- 矩阵的秩（核心必考）：非零行数',
+      ),
+    );
+    expect(extracted.extractedTags.length, 1);
+    final quiz = await demo.generateQuiz(
+      const KnowledgeQuizRequest(
+        stage: StudyStage.university,
+        subject: '线性代数',
+        knowledgeItems: [
+          KnowledgeItem(name: '矩阵的秩', summary: '非零行数', examWeight: 3),
+        ],
+        questionTypes: [QuestionType.singleChoice, QuestionType.judge],
+        difficulty: 3,
+        count: 2,
+      ),
+    );
+    expect(quiz.questions.length, 2);
   });
 }
