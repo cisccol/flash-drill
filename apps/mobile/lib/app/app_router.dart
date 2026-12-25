@@ -37,43 +37,6 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/practice',
                 builder: (_, _) => const PracticePage(),
-                routes: [
-                  GoRoute(
-                    path: 'today',
-                    builder: (_, _) =>
-                        const PracticeSessionPage(mode: PracticeView.today),
-                  ),
-                  GoRoute(
-                    path: 'similar',
-                    builder: (_, state) => PracticeSessionPage(
-                      mode: PracticeView.similar,
-                      initialMistakeId: state.uri.queryParameters['mistakeId'],
-                    ),
-                  ),
-                  GoRoute(
-                    path: 'quiz',
-                    builder: (_, state) {
-                      final rawTags = state.uri.queryParameters['tagIds'] ?? '';
-                      final tags = rawTags
-                          .split(',')
-                          .map((e) => e.trim())
-                          .where((e) => e.isNotEmpty)
-                          .toSet();
-                      return PracticeSessionPage(
-                        mode: PracticeView.quiz,
-                        initialMaterialId:
-                            state.uri.queryParameters['materialId'],
-                        initialTagIds: tags,
-                      );
-                    },
-                  ),
-                  GoRoute(
-                    path: 'flashcards',
-                    builder: (_, state) => FlashcardReviewPage(
-                      materialId: state.uri.queryParameters['materialId'],
-                    ),
-                  ),
-                ],
               ),
             ],
           ),
@@ -86,6 +49,39 @@ final routerProvider = Provider<GoRouter>((ref) {
             ],
           ),
         ],
+      ),
+      GoRoute(
+        path: '/practice/today',
+        builder: (_, _) => const PracticeSessionPage(mode: PracticeView.today),
+      ),
+      GoRoute(
+        path: '/practice/similar',
+        builder: (_, state) => PracticeSessionPage(
+          mode: PracticeView.similar,
+          initialMistakeId: state.uri.queryParameters['mistakeId'],
+        ),
+      ),
+      GoRoute(
+        path: '/practice/quiz',
+        builder: (_, state) {
+          final rawTags = state.uri.queryParameters['tagIds'] ?? '';
+          final tags = rawTags
+              .split(',')
+              .map((e) => e.trim())
+              .where((e) => e.isNotEmpty)
+              .toSet();
+          return PracticeSessionPage(
+            mode: PracticeView.quiz,
+            initialMaterialId: state.uri.queryParameters['materialId'],
+            initialTagIds: tags,
+          );
+        },
+      ),
+      GoRoute(
+        path: '/practice/flashcards',
+        builder: (_, state) => FlashcardReviewPage(
+          materialId: state.uri.queryParameters['materialId'],
+        ),
       ),
       GoRoute(path: '/capture', builder: (_, _) => const CaptureMistakePage()),
       GoRoute(
