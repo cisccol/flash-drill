@@ -122,6 +122,8 @@ void main() {
         // 7. Capture / Edit mistake dropdown reflects loaded stage & questionType
         await tester.tap(find.text('错题列表'));
         await tester.pumpAndSettle();
+        await tester.tap(find.text('大学 / 考试').first);
+        await tester.pumpAndSettle();
         await tester.tap(
           find.descendant(of: find.byType(Card), matching: find.byType(InkWell)).first,
         );

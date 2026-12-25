@@ -425,11 +425,13 @@ class _QuestionBankPageState extends ConsumerState<QuestionBankPage> {
                               const SizedBox(height: 10),
                               SafeMathMarkdown(q.stem),
                               const SizedBox(height: 6),
-                              Text(
-                                '参考答案：${q.answer}',
+                              DefaultTextStyle.merge(
                                 style: theme.textTheme.bodySmall?.copyWith(
                                   color: theme.colorScheme.secondary,
                                   fontWeight: FontWeight.w600,
+                                ),
+                                child: SafeMathMarkdown(
+                                  '参考答案：${q.answer.isEmpty ? "（未填写）" : q.answer}',
                                 ),
                               ),
                               const SizedBox(height: 4),

@@ -108,6 +108,21 @@ abstract final class StudyLabels {
   static String optionLetter(int index) =>
       String.fromCharCode('A'.codeUnitAt(0) + index);
 
+  /// Strips raw Markdown/LaTeX markers for compact single-line dropdown labels.
+  static String plainSnippet(String raw, {int maxLength = 42}) {
+    var text = raw
+        .replaceAll(RegExp(r'\$\$?'), '')
+        .replaceAll(RegExp(r'\\(?:frac|lim|sin|cos|tan|ln|sqrt|int|text|left|right|cdot|times|neq|ge|le|in|to)\b'), ' ')
+        .replaceAll(RegExp(r'\\[a-zA-Z]+'), '')
+        .replaceAll(RegExp(r'[*_`#{}]'), '')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    if (text.length > maxLength) {
+      text = '${text.substring(0, maxLength)}…';
+    }
+    return text;
+  }
+
   static String _lookup(List<StudyOption> options, String code) {
     for (final item in options) {
       if (item.code == code) return item.label;

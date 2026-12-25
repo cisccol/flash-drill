@@ -647,7 +647,7 @@ class _PracticeSessionPageState extends ConsumerState<PracticeSessionPage> {
                           DropdownMenuItem(
                             value: m.id,
                             child: Text(
-                              '[${StudyLabels.subjectLabel(m.subject)}] ${m.stem.replaceAll('\n', ' ')}',
+                              '[${StudyLabels.subjectLabel(m.subject)}] ${StudyLabels.plainSnippet(m.stem)}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
