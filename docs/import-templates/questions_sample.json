@@ -1,0 +1,93 @@
+[
+  {
+    "external_id": "jh-math-01",
+    "stage": "junior_high",
+    "subject": "math",
+    "question_type": "single_choice",
+    "difficulty": 2,
+    "stem": "已知 $y = 2x - 3$。当 $y = 5$ 时，$x$ 的值是多少？",
+    "options": ["1", "2", "4", "8"],
+    "answer": "C",
+    "analysis": "由 $2x - 3 = 5$ 得 $2x = 8$，所以 $x = 4$。",
+    "knowledge_tags": ["一次函数", "一元一次方程"]
+  },
+  {
+    "external_id": "jh-physics-01",
+    "stage": "junior_high",
+    "subject": "physics",
+    "question_type": "fill_blank",
+    "difficulty": 2,
+    "stem": "一个 $6\\,\\Omega$ 的电阻两端电压为 $12\\,\\mathrm{V}$，流过它的电流为 ____。",
+    "answer": "$2\\,\\mathrm{A}$",
+    "analysis": "根据欧姆定律，$I = U/R = 12/6 = 2\\,\\mathrm{A}$。",
+    "knowledge_tags": ["欧姆定律"]
+  },
+  {
+    "external_id": "jh-english-01",
+    "stage": "junior_high",
+    "subject": "english",
+    "question_type": "single_choice",
+    "difficulty": 1,
+    "stem": "Complete the sentence: We ____ the science museum last Saturday.",
+    "options": ["visit", "visited", "have visited", "are visiting"],
+    "answer": "B",
+    "analysis": "The finished time expression 'last Saturday' calls for the simple past.",
+    "knowledge_tags": ["Simple past"]
+  },
+  {
+    "external_id": "sh-math-01",
+    "stage": "senior_high",
+    "subject": "math",
+    "question_type": "short_answer",
+    "difficulty": 3,
+    "stem": "求函数 $f(x)=x^3-3x$ 在闭区间 $[-2, 1]$ 上的最大值。",
+    "answer": "最大值为 $2$，在 $x=-1$ 处取得。",
+    "analysis": "$f'(x)=3(x^2-1)$，比较端点 $-2,1$ 和内部驻点 $-1$。函数值依次为 $-2,-2,2$。",
+    "knowledge_tags": ["导数", "闭区间最值"]
+  },
+  {
+    "external_id": "sh-physics-01",
+    "stage": "senior_high",
+    "subject": "physics",
+    "question_type": "multi_choice",
+    "difficulty": 3,
+    "stem": "物体在无阻力条件下以水平初速度 $v_0$ 抛出，取竖直向下为正。下列哪些说法正确？",
+    "options": ["水平速度始终为 $v_0$", "竖直速度始终为零", "竖直位移为 $gt^2/2$", "加速度方向水平"],
+    "answer": "A,C",
+    "analysis": "水平方向无加速度；竖直方向初速度为零，加速度为 $g$。",
+    "knowledge_tags": ["平抛运动", "运动分解"]
+  },
+  {
+    "external_id": "sh-english-01",
+    "stage": "senior_high",
+    "subject": "english",
+    "question_type": "judge",
+    "difficulty": 2,
+    "stem": "In 'The workshop, which starts at nine, is open to everyone,' the relative clause is non-defining.",
+    "answer": "true",
+    "analysis": "The paired commas set off extra information about the already identified workshop.",
+    "knowledge_tags": ["Non-defining relative clauses"]
+  },
+  {
+    "external_id": "uni-calculus-01",
+    "stage": "university",
+    "subject": "高等数学上",
+    "question_type": "short_answer",
+    "difficulty": 4,
+    "stem": "求 $\\displaystyle\\int_0^1 xe^{x^2}\\,dx$，并说明换元后的积分上下限。",
+    "answer": "$\\frac{e-1}{2}$；换元后上下限为 $0$ 和 $1$。",
+    "analysis": "令 $u=x^2$，有 $du=2x\\,dx$。当 $x=0,1$ 时，$u=0,1$，故原积分等于 $\\frac12\\int_0^1 e^u\\,du$。",
+    "knowledge_tags": ["定积分换元", "微积分基本定理"]
+  },
+  {
+    "external_id": "uni-cs-01",
+    "stage": "university",
+    "subject": "cs",
+    "question_type": "short_answer",
+    "difficulty": 3,
+    "stem": "无权有向图的邻接表为 A: B,C；B: D；C: D；D: 空。用 BFS 从 A 出发，写出从 A 到各顶点的最短有向路径长度，并说明何时标记已访问。",
+    "answer": "A 为 0，B 和 C 为 1，D 为 2。入队时标记已访问。",
+    "analysis": "队列按层扩展。D 第一次由 B 或 C 发现时距离为 2；入队时标记可防止它被重复入队。",
+    "knowledge_tags": ["广度优先搜索", "无权图最短路"]
+  }
+]

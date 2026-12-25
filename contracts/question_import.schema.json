@@ -1,0 +1,367 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Question bank import and classification",
+  "$ref": "#/$defs/import_item",
+  "$defs": {
+    "request": {
+      "$ref": "#/$defs/ClassifyRequest"
+    },
+    "response": {
+      "$ref": "#/$defs/ClassifyResponse"
+    },
+    "BankClassificationItem": {
+      "additionalProperties": false,
+      "properties": {
+        "stem": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Stem",
+          "type": "string"
+        },
+        "external_id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "External Id"
+        },
+        "stage": {
+          "anyOf": [
+            {
+              "enum": [
+                "primary",
+                "junior_high",
+                "senior_high",
+                "university",
+                "other"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Stage"
+        },
+        "subject": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Subject"
+        },
+        "question_type": {
+          "anyOf": [
+            {
+              "enum": [
+                "single_choice",
+                "multi_choice",
+                "judge",
+                "fill_blank",
+                "short_answer",
+                "essay"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Question Type"
+        },
+        "difficulty": {
+          "anyOf": [
+            {
+              "maximum": 5,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Difficulty"
+        },
+        "options": {
+          "items": {
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "title": "Options",
+          "type": "array"
+        },
+        "answer": {
+          "default": "",
+          "title": "Answer",
+          "type": "string"
+        },
+        "analysis": {
+          "default": "",
+          "title": "Analysis",
+          "type": "string"
+        },
+        "knowledge_tags": {
+          "items": {
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "title": "Knowledge Tags",
+          "type": "array"
+        }
+      },
+      "required": [
+        "stem"
+      ],
+      "title": "BankClassificationItem",
+      "type": "object"
+    },
+    "ClassifiedQuestion": {
+      "additionalProperties": false,
+      "properties": {
+        "index": {
+          "maximum": 9,
+          "minimum": 0,
+          "title": "Index",
+          "type": "integer"
+        },
+        "stage": {
+          "enum": [
+            "primary",
+            "junior_high",
+            "senior_high",
+            "university",
+            "other"
+          ],
+          "title": "Stage",
+          "type": "string"
+        },
+        "subject": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Subject",
+          "type": "string"
+        },
+        "question_type": {
+          "enum": [
+            "single_choice",
+            "multi_choice",
+            "judge",
+            "fill_blank",
+            "short_answer",
+            "essay"
+          ],
+          "title": "Question Type",
+          "type": "string"
+        },
+        "difficulty": {
+          "maximum": 5,
+          "minimum": 1,
+          "title": "Difficulty",
+          "type": "integer"
+        },
+        "knowledge_tags": {
+          "items": {
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "title": "Knowledge Tags",
+          "type": "array"
+        }
+      },
+      "required": [
+        "index",
+        "stage",
+        "subject",
+        "question_type",
+        "difficulty",
+        "knowledge_tags"
+      ],
+      "title": "ClassifiedQuestion",
+      "type": "object"
+    },
+    "ClassifyRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "questions": {
+          "items": {
+            "$ref": "#/$defs/BankClassificationItem"
+          },
+          "maxItems": 10,
+          "minItems": 1,
+          "title": "Questions",
+          "type": "array"
+        },
+        "existing_tags": {
+          "items": {
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "maxItems": 60,
+          "title": "Existing Tags",
+          "type": "array"
+        }
+      },
+      "required": [
+        "questions"
+      ],
+      "title": "ClassifyRequest",
+      "type": "object"
+    },
+    "ClassifyResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "classifications": {
+          "items": {
+            "$ref": "#/$defs/ClassifiedQuestion"
+          },
+          "maxItems": 10,
+          "minItems": 1,
+          "title": "Classifications",
+          "type": "array"
+        },
+        "ai_model_used": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Ai Model Used",
+          "type": "string"
+        }
+      },
+      "required": [
+        "classifications",
+        "ai_model_used"
+      ],
+      "title": "ClassifyResponse",
+      "type": "object"
+    },
+    "QuestionImportItem": {
+      "additionalProperties": false,
+      "properties": {
+        "stem": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Stem",
+          "type": "string"
+        },
+        "external_id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "External Id"
+        },
+        "stage": {
+          "enum": [
+            "primary",
+            "junior_high",
+            "senior_high",
+            "university",
+            "other"
+          ],
+          "title": "Stage",
+          "type": "string"
+        },
+        "subject": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Subject",
+          "type": "string"
+        },
+        "question_type": {
+          "enum": [
+            "single_choice",
+            "multi_choice",
+            "judge",
+            "fill_blank",
+            "short_answer",
+            "essay"
+          ],
+          "title": "Question Type",
+          "type": "string"
+        },
+        "difficulty": {
+          "maximum": 5,
+          "minimum": 1,
+          "title": "Difficulty",
+          "type": "integer"
+        },
+        "options": {
+          "items": {
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "title": "Options",
+          "type": "array"
+        },
+        "answer": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Answer",
+          "type": "string"
+        },
+        "analysis": {
+          "default": "",
+          "title": "Analysis",
+          "type": "string"
+        },
+        "knowledge_tags": {
+          "items": {
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "title": "Knowledge Tags",
+          "type": "array"
+        }
+      },
+      "required": [
+        "stem",
+        "stage",
+        "subject",
+        "question_type",
+        "difficulty",
+        "answer"
+      ],
+      "title": "QuestionImportItem",
+      "type": "object"
+    },
+    "import_item": {
+      "$ref": "#/$defs/QuestionImportItem"
+    },
+    "import_file": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/import_item"
+      }
+    }
+  }
+}

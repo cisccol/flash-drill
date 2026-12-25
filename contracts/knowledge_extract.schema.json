@@ -1,0 +1,225 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Knowledge outline extraction",
+  "anyOf": [
+    {
+      "$ref": "#/$defs/request"
+    },
+    {
+      "$ref": "#/$defs/response"
+    }
+  ],
+  "$defs": {
+    "request": {
+      "$ref": "#/$defs/KnowledgeExtractRequest"
+    },
+    "response": {
+      "$ref": "#/$defs/KnowledgeExtractResponse"
+    },
+    "ExtractedTag": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Name",
+          "type": "string"
+        },
+        "parent_name": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Parent Name"
+        },
+        "summary": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Summary",
+          "type": "string"
+        },
+        "exam_weight": {
+          "maximum": 3,
+          "minimum": 1,
+          "title": "Exam Weight",
+          "type": "integer"
+        },
+        "suggested_question_types": {
+          "items": {
+            "enum": [
+              "single_choice",
+              "multi_choice",
+              "judge",
+              "fill_blank",
+              "short_answer",
+              "essay"
+            ],
+            "type": "string"
+          },
+          "title": "Suggested Question Types",
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "parent_name",
+        "summary",
+        "exam_weight",
+        "suggested_question_types"
+      ],
+      "title": "ExtractedTag",
+      "type": "object"
+    },
+    "KnowledgeExtractRequest": {
+      "additionalProperties": false,
+      "else": {
+        "properties": {
+          "text_content": {
+            "type": "string"
+          },
+          "images_base64": {
+            "maxItems": 0
+          }
+        },
+        "required": [
+          "text_content"
+        ]
+      },
+      "if": {
+        "properties": {
+          "source_type": {
+            "const": "image_outline"
+          }
+        }
+      },
+      "properties": {
+        "stage": {
+          "enum": [
+            "primary",
+            "junior_high",
+            "senior_high",
+            "university",
+            "other"
+          ],
+          "title": "Stage",
+          "type": "string"
+        },
+        "subject": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Subject",
+          "type": "string"
+        },
+        "material_title": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Material Title",
+          "type": "string"
+        },
+        "source_type": {
+          "enum": [
+            "paste_text",
+            "markdown",
+            "txt",
+            "excel",
+            "image_outline"
+          ],
+          "title": "Source Type",
+          "type": "string"
+        },
+        "text_content": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Text Content"
+        },
+        "images_base64": {
+          "items": {
+            "contentEncoding": "base64",
+            "minLength": 4,
+            "not": {
+              "pattern": "\\s"
+            },
+            "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+            "type": "string"
+          },
+          "maxItems": 5,
+          "title": "Images Base64",
+          "type": "array"
+        },
+        "existing_tags": {
+          "items": {
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "maxItems": 60,
+          "title": "Existing Tags",
+          "type": "array"
+        }
+      },
+      "required": [
+        "stage",
+        "subject",
+        "material_title",
+        "source_type"
+      ],
+      "then": {
+        "properties": {
+          "images_base64": {
+            "minItems": 1
+          }
+        },
+        "required": [
+          "images_base64"
+        ]
+      },
+      "title": "KnowledgeExtractRequest",
+      "type": "object"
+    },
+    "KnowledgeExtractResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "extracted_tags": {
+          "items": {
+            "$ref": "#/$defs/ExtractedTag"
+          },
+          "title": "Extracted Tags",
+          "type": "array"
+        },
+        "chunk_count": {
+          "minimum": 1,
+          "title": "Chunk Count",
+          "type": "integer"
+        },
+        "ai_model_used": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Ai Model Used",
+          "type": "string"
+        }
+      },
+      "required": [
+        "extracted_tags",
+        "chunk_count",
+        "ai_model_used"
+      ],
+      "title": "KnowledgeExtractResponse",
+      "type": "object"
+    }
+  }
+}

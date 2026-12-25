@@ -1,0 +1,130 @@
+{
+  "materials": [
+    {
+      "stage": "junior_high",
+      "subject": "math",
+      "material_title": "初中数学期末 · 函数",
+      "knowledge_items": [
+        {
+          "name": "一次函数",
+          "parent_name": "函数",
+          "summary": "用两点求 $k$ 与 $b$，写成 $y=kx+b$。$k>0$ 时递增，$k<0$ 时递减。求斜率时两组坐标应按同一顺序相减。",
+          "exam_weight": 2,
+          "suggested_question_types": ["single_choice", "short_answer"]
+        }
+      ]
+    },
+    {
+      "stage": "junior_high",
+      "subject": "physics",
+      "material_title": "初中物理期末 · 电路",
+      "knowledge_items": [
+        {
+          "name": "欧姆定律",
+          "parent_name": "电路",
+          "summary": "电阻恒定时 $I=U/R$。把同一元件的电压、电阻和电流代入，注意区分总电压与局部电压。",
+          "exam_weight": 3,
+          "suggested_question_types": ["fill_blank", "short_answer"]
+        }
+      ]
+    },
+    {
+      "stage": "junior_high",
+      "subject": "english",
+      "material_title": "Junior high English · Past events",
+      "knowledge_items": [
+        {
+          "name": "Simple past",
+          "parent_name": "Verb tense",
+          "summary": "Use the simple past for finished actions at a finished time. After did or didn't, use the base form.",
+          "exam_weight": 2,
+          "suggested_question_types": ["single_choice", "fill_blank"]
+        }
+      ]
+    },
+    {
+      "stage": "senior_high",
+      "subject": "math",
+      "material_title": "高中数学期末 · 导数应用",
+      "knowledge_items": [
+        {
+          "name": "闭区间最值",
+          "parent_name": "导数应用",
+          "summary": "比较闭区间端点以及导数为零或不存在的内部位置上的函数值。局部极值未必是区间最值。",
+          "exam_weight": 3,
+          "suggested_question_types": ["short_answer"]
+        }
+      ]
+    },
+    {
+      "stage": "senior_high",
+      "subject": "physics",
+      "material_title": "高中物理期末 · 曲线运动",
+      "knowledge_items": [
+        {
+          "name": "平抛运动",
+          "parent_name": "曲线运动",
+          "summary": "忽略阻力且竖直向下为正时，$x=v_0t$，$y=gt^2/2$。速度由水平和竖直分量合成。",
+          "exam_weight": 3,
+          "suggested_question_types": ["multi_choice", "short_answer"]
+        }
+      ]
+    },
+    {
+      "stage": "senior_high",
+      "subject": "english",
+      "material_title": "Senior high English · Relative clauses",
+      "knowledge_items": [
+        {
+          "name": "Non-defining relative clauses",
+          "parent_name": "Relative clauses",
+          "summary": "Paired commas set off extra information in the middle of a sentence. Use who for people or which for things, and avoid that in this clause type.",
+          "exam_weight": 2,
+          "suggested_question_types": ["judge", "short_answer"]
+        }
+      ]
+    },
+    {
+      "stage": "university",
+      "subject": "高等数学上",
+      "material_title": "高数上期末 · 微积分",
+      "knowledge_items": [
+        {
+          "name": "定积分换元",
+          "parent_name": "一元积分学",
+          "summary": "令 $u=g(x)$。将 $g'(x)\\,dx$ 换成 $du$，把积分上下限也换到 $u$ 坐标。使用 $u$ 的原函数时，代入新的上下限。",
+          "exam_weight": 3,
+          "suggested_question_types": ["short_answer", "fill_blank"]
+        },
+        {
+          "name": "Taylor 公式与余项",
+          "parent_name": "一元微分学",
+          "summary": "会给出典型函数在 $0$ 的展开式，并用余项估计近似误差。检查展开点、阶数和余项所需的光滑性。",
+          "exam_weight": 2,
+          "suggested_question_types": ["short_answer"]
+        }
+      ]
+    },
+    {
+      "stage": "university",
+      "subject": "cs",
+      "material_title": "数据结构期末 · 图与搜索树",
+      "knowledge_items": [
+        {
+          "name": "广度优先搜索",
+          "parent_name": "图遍历",
+          "summary": "用队列按距离逐层访问，入队即标记。对无权图，首次发现顶点时的层数就是最短边数。邻接表实现用时 $O(V+E)$。",
+          "exam_weight": 3,
+          "suggested_question_types": ["short_answer", "judge"]
+        },
+        {
+          "name": "二叉搜索树删除",
+          "parent_name": "二叉搜索树",
+          "summary": "叶子直接删除，单子节点用子树替代，双子节点可用中序后继替换再删除该后继。",
+          "exam_weight": 2,
+          "suggested_question_types": ["short_answer"]
+        }
+      ]
+    }
+  ]
+}

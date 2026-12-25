@@ -1,0 +1,197 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "OCR analysis",
+  "anyOf": [
+    {
+      "$ref": "#/$defs/request"
+    },
+    {
+      "$ref": "#/$defs/response"
+    }
+  ],
+  "$defs": {
+    "request": {
+      "$ref": "#/$defs/OcrRequest"
+    },
+    "response": {
+      "$ref": "#/$defs/OcrResponse"
+    },
+    "OcrRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "image_base64": {
+          "contentEncoding": "base64",
+          "minLength": 4,
+          "not": {
+            "pattern": "\\s"
+          },
+          "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+          "title": "Image Base64",
+          "type": "string"
+        },
+        "stage_hint": {
+          "anyOf": [
+            {
+              "enum": [
+                "primary",
+                "junior_high",
+                "senior_high",
+                "university",
+                "other"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Stage Hint"
+        },
+        "subject_hint": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Subject Hint"
+        },
+        "existing_tags": {
+          "items": {
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "maxItems": 60,
+          "title": "Existing Tags",
+          "type": "array"
+        }
+      },
+      "required": [
+        "image_base64"
+      ],
+      "title": "OcrRequest",
+      "type": "object"
+    },
+    "OcrResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "stage": {
+          "enum": [
+            "primary",
+            "junior_high",
+            "senior_high",
+            "university",
+            "other"
+          ],
+          "title": "Stage",
+          "type": "string"
+        },
+        "subject": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Subject",
+          "type": "string"
+        },
+        "question_type": {
+          "enum": [
+            "single_choice",
+            "multi_choice",
+            "judge",
+            "fill_blank",
+            "short_answer",
+            "essay"
+          ],
+          "title": "Question Type",
+          "type": "string"
+        },
+        "difficulty": {
+          "maximum": 5,
+          "minimum": 1,
+          "title": "Difficulty",
+          "type": "integer"
+        },
+        "stem": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Stem",
+          "type": "string"
+        },
+        "options": {
+          "items": {
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "title": "Options",
+          "type": "array"
+        },
+        "answer": {
+          "title": "Answer",
+          "type": "string"
+        },
+        "analysis": {
+          "title": "Analysis",
+          "type": "string"
+        },
+        "knowledge_tags": {
+          "items": {
+            "$ref": "#/$defs/OcrTag"
+          },
+          "title": "Knowledge Tags",
+          "type": "array"
+        },
+        "has_figure": {
+          "title": "Has Figure",
+          "type": "boolean"
+        },
+        "confidence_note": {
+          "title": "Confidence Note",
+          "type": "string"
+        }
+      },
+      "required": [
+        "stage",
+        "subject",
+        "question_type",
+        "difficulty",
+        "stem",
+        "options",
+        "answer",
+        "analysis",
+        "knowledge_tags",
+        "has_figure",
+        "confidence_note"
+      ],
+      "title": "OcrResponse",
+      "type": "object"
+    },
+    "OcrTag": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Name",
+          "type": "string"
+        },
+        "is_existing": {
+          "title": "Is Existing",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name",
+        "is_existing"
+      ],
+      "title": "OcrTag",
+      "type": "object"
+    }
+  }
+}

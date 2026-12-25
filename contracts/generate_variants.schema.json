@@ -1,0 +1,264 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Mistake variants",
+  "anyOf": [
+    {
+      "$ref": "#/$defs/request"
+    },
+    {
+      "$ref": "#/$defs/response"
+    }
+  ],
+  "$defs": {
+    "request": {
+      "$ref": "#/$defs/VariantRequest"
+    },
+    "response": {
+      "$ref": "#/$defs/VariantResponse"
+    },
+    "SourceMistake": {
+      "additionalProperties": false,
+      "properties": {
+        "stage": {
+          "enum": [
+            "primary",
+            "junior_high",
+            "senior_high",
+            "university",
+            "other"
+          ],
+          "title": "Stage",
+          "type": "string"
+        },
+        "subject": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Subject",
+          "type": "string"
+        },
+        "question_type": {
+          "enum": [
+            "single_choice",
+            "multi_choice",
+            "judge",
+            "fill_blank",
+            "short_answer",
+            "essay"
+          ],
+          "title": "Question Type",
+          "type": "string"
+        },
+        "difficulty": {
+          "maximum": 5,
+          "minimum": 1,
+          "title": "Difficulty",
+          "type": "integer"
+        },
+        "stem": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Stem",
+          "type": "string"
+        },
+        "options": {
+          "items": {
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "title": "Options",
+          "type": "array"
+        },
+        "answer": {
+          "default": "",
+          "title": "Answer",
+          "type": "string"
+        },
+        "analysis": {
+          "default": "",
+          "title": "Analysis",
+          "type": "string"
+        },
+        "knowledge_tags": {
+          "items": {
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "title": "Knowledge Tags",
+          "type": "array"
+        },
+        "has_figure": {
+          "default": false,
+          "title": "Has Figure",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "stage",
+        "subject",
+        "question_type",
+        "difficulty",
+        "stem"
+      ],
+      "title": "SourceMistake",
+      "type": "object"
+    },
+    "Variant": {
+      "additionalProperties": false,
+      "properties": {
+        "question_type": {
+          "enum": [
+            "single_choice",
+            "multi_choice",
+            "judge",
+            "fill_blank",
+            "short_answer",
+            "essay"
+          ],
+          "title": "Question Type",
+          "type": "string"
+        },
+        "difficulty": {
+          "maximum": 5,
+          "minimum": 1,
+          "title": "Difficulty",
+          "type": "integer"
+        },
+        "stem": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Stem",
+          "type": "string"
+        },
+        "options": {
+          "items": {
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "title": "Options",
+          "type": "array"
+        },
+        "answer": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Answer",
+          "type": "string"
+        },
+        "analysis": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Analysis",
+          "type": "string"
+        },
+        "verification_steps": {
+          "items": {
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Verification Steps",
+          "type": "array"
+        },
+        "knowledge_tags": {
+          "items": {
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "title": "Knowledge Tags",
+          "type": "array"
+        },
+        "reuse_original_figure": {
+          "title": "Reuse Original Figure",
+          "type": "boolean"
+        },
+        "ai_model_used": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Ai Model Used",
+          "type": "string"
+        }
+      },
+      "required": [
+        "question_type",
+        "difficulty",
+        "stem",
+        "options",
+        "answer",
+        "analysis",
+        "verification_steps",
+        "knowledge_tags",
+        "reuse_original_figure",
+        "ai_model_used"
+      ],
+      "title": "Variant",
+      "type": "object"
+    },
+    "VariantRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "source_mistake": {
+          "$ref": "#/$defs/SourceMistake"
+        },
+        "count": {
+          "maximum": 5,
+          "minimum": 1,
+          "title": "Count",
+          "type": "integer"
+        },
+        "difficulty_target": {
+          "anyOf": [
+            {
+              "maximum": 5,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Difficulty Target"
+        },
+        "existing_tags": {
+          "items": {
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "maxItems": 60,
+          "title": "Existing Tags",
+          "type": "array"
+        }
+      },
+      "required": [
+        "source_mistake",
+        "count"
+      ],
+      "title": "VariantRequest",
+      "type": "object"
+    },
+    "VariantResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "variants": {
+          "items": {
+            "$ref": "#/$defs/Variant"
+          },
+          "maxItems": 5,
+          "minItems": 1,
+          "title": "Variants",
+          "type": "array"
+        }
+      },
+      "required": [
+        "variants"
+      ],
+      "title": "VariantResponse",
+      "type": "object"
+    }
+  }
+}
