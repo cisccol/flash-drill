@@ -349,12 +349,18 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                       ),
                       FilledButton.tonalIcon(
                         onPressed: () async {
-                          await ref
+                          final added = await ref
                               .read(sampleDataSeederProvider)
                               .seedDemoData();
                           if (!context.mounted) return;
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('已加载多学科体验示例数据！')),
+                            SnackBar(
+                              content: Text(
+                                added > 0
+                                    ? '已加载多学科体验示例数据！'
+                                    : '体验示例数据已在本地，无需重复加载。',
+                              ),
+                            ),
                           );
                         },
                         icon: const Icon(Icons.auto_awesome_outlined),

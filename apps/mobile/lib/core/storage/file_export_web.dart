@@ -42,15 +42,23 @@ class WebFileExportService implements FileExportService {
     final url = web.URL.createObjectURL(blob);
     final opened = web.window.open(url, '_blank');
     if (opened != null) {
-      return ExportResult(
+      Future<void>.delayed(
+        const Duration(seconds: 60),
+        () => web.URL.revokeObjectURL(url),
+      );
+      return const ExportResult(
         locationLabel: '已在新标签页打开可打印试卷（点击右上角「打印 / 保存为 PDF」即可）',
         openedInBrowser: true,
       );
     }
-    return exportBytes(
+    web.URL.revokeObjectURL(url);
+    final downloaded = await exportBytes(
       fileName: fileName,
       bytes: bytes,
       mimeType: 'text/html;charset=utf-8',
+    );
+    return ExportResult(
+      locationLabel: '浏览器拦截了新标签页，已为你直接下载试卷文件（双击打开即可打印为 PDF）：${downloaded.locationLabel}',
     );
   }
 }

@@ -174,12 +174,11 @@ class _MistakeDetailPageState extends ConsumerState<MistakeDetailPage> {
                       ),
                   ],
                   const SizedBox(height: 12),
-                  StreamBuilder<List<KnowledgeTag>>(
-                    stream: ref
-                        .read(mistakeRepositoryProvider)
-                        .watchTagsForMistake(mistake.id),
-                    builder: (context, snapshot) {
-                      final tags = snapshot.data ?? const [];
+                  Builder(
+                    builder: (context) {
+                      final tags =
+                          ref.watch(mistakeTagsProvider(mistake.id)).asData?.value ??
+                          const <KnowledgeTag>[];
                       if (tags.isEmpty) return const SizedBox.shrink();
                       return Wrap(
                         spacing: 8,

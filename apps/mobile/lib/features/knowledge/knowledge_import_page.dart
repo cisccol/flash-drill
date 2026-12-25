@@ -327,6 +327,7 @@ class _KnowledgeImportPageState extends ConsumerState<KnowledgeImportPage> {
                     children: [
                       Expanded(
                         child: DropdownButtonFormField<String>(
+                          key: ValueKey('import_stage:$_stage'),
                           initialValue: _stage,
                           decoration: const InputDecoration(labelText: '学段'),
                           items: [

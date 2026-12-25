@@ -200,7 +200,12 @@ class _HomePageState extends ConsumerState<HomePage> {
                   ),
                 ),
                 TextButton(
-                  onPressed: () => context.go('/mistakes'),
+                  onPressed: () {
+                    ref
+                        .read(mistakesLibraryTabProvider.notifier)
+                        .select(MistakesLibraryTab.courses);
+                    context.go('/mistakes');
+                  },
                   child: const Text('全部'),
                 ),
               ],

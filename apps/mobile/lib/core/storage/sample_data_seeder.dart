@@ -52,6 +52,12 @@ class SampleDataSeeder {
   }
 
   Future<int> seedDemoData() async {
+    final existingCourses = await knowledge.coverage();
+    if (existingCourses.any(
+      (c) => c.material.title == '高等数学（上）期末冲刺重点',
+    )) {
+      return 0;
+    }
     final now = DateTime.now().toUtc();
     var createdItems = 0;
 
@@ -497,6 +503,29 @@ $$a = g(\sin 30^\circ + \mu\cos 30^\circ) = g\left(\frac{1}{2} + \frac{\sqrt{3}}
             ),
           ),
           tagIds: {sorting.id},
+        ),
+        BankEntry(
+          QuestionsCompanion.insert(
+            sourceType: QuestionOrigin.imported.wire,
+            stage: 'university',
+            subject: '数据结构',
+            questionType: 'single_choice',
+            difficulty: 3,
+            stem: r'使用最小堆与邻接表实现 Dijkstra 算法求解含 $V$ 个顶点、$E$ 条非负权边的有向图单源最短路径，时间复杂度为：',
+            optionsJson: Value(
+              jsonEncode([
+                r'$O(V + E)$',
+                r'$O((V + E)\log V)$',
+                r'$O(V^2 \log V)$',
+                r'$O(VE)$',
+              ]),
+            ),
+            answer: const Value('B'),
+            analysis: const Value(
+              r'每个顶点出堆一次、每条边至多触发一次松弛入堆/降键操作，总体时间复杂度为 $O((V + E)\log V)$。选 **B**。',
+            ),
+          ),
+          tagIds: {dijkstra.id},
         ),
       ],
     );

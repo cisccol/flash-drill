@@ -550,6 +550,7 @@ class _CaptureMistakePageState extends ConsumerState<CaptureMistakePage> {
                           children: [
                             Expanded(
                               child: DropdownButtonFormField<String>(
+                                key: ValueKey('stage:$_stage'),
                                 initialValue: _stage,
                                 decoration: const InputDecoration(labelText: '学段'),
                                 items: [
@@ -567,6 +568,9 @@ class _CaptureMistakePageState extends ConsumerState<CaptureMistakePage> {
                             const SizedBox(width: 12),
                             Expanded(
                               child: DropdownButtonFormField<String>(
+                                key: ValueKey(
+                                  'subject:${_useCustomSubject ? "__custom__" : _subject}',
+                                ),
                                 initialValue: _useCustomSubject
                                     ? '__custom__'
                                     : _subject,
@@ -614,6 +618,7 @@ class _CaptureMistakePageState extends ConsumerState<CaptureMistakePage> {
                           children: [
                             Expanded(
                               child: DropdownButtonFormField<String>(
+                                key: ValueKey('qtype:$_questionType'),
                                 initialValue: _questionType,
                                 decoration: const InputDecoration(labelText: '题型'),
                                 items: [
@@ -633,6 +638,7 @@ class _CaptureMistakePageState extends ConsumerState<CaptureMistakePage> {
                             const SizedBox(width: 12),
                             Expanded(
                               child: DropdownButtonFormField<int>(
+                                key: ValueKey('diff:$_difficulty'),
                                 initialValue: _difficulty,
                                 decoration: const InputDecoration(labelText: '难度'),
                                 items: [

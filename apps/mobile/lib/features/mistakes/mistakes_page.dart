@@ -14,8 +14,6 @@ import '../../core/pdf/exam_paper_builder.dart';
 import '../../core/widgets/safe_math_markdown.dart';
 import '../../core/widgets/study_badges.dart';
 
-enum _LibraryView { mistakes, courses }
-
 enum _MasteryBand { all, weak, vague, mastered }
 
 class MistakesPage extends ConsumerStatefulWidget {
@@ -26,7 +24,6 @@ class MistakesPage extends ConsumerStatefulWidget {
 }
 
 class _MistakesPageState extends ConsumerState<MistakesPage> {
-  _LibraryView _view = _LibraryView.mistakes;
   final _searchController = TextEditingController();
   String _keywords = '';
   String? _stageFilter;
@@ -232,6 +229,7 @@ class _MistakesPageState extends ConsumerState<MistakesPage> {
                 const Text('把“旧标签”关联的所有错题和练习题迁移到“保留标签”下，避免知识点统计碎片化。'),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
+                  key: ValueKey('merge_subject:$selectedSubject'),
                   initialValue: selectedSubject,
                   decoration: const InputDecoration(labelText: '选择学科 / 课程'),
                   items: [
@@ -252,6 +250,7 @@ class _MistakesPageState extends ConsumerState<MistakesPage> {
                 ),
                 const SizedBox(height: 10),
                 DropdownButtonFormField<String>(
+                  key: ValueKey('merge_source:$selectedSubject:$sourceId'),
                   initialValue: sourceId,
                   decoration: const InputDecoration(labelText: '将被合并（移除）的标签'),
                   items: [
@@ -264,6 +263,7 @@ class _MistakesPageState extends ConsumerState<MistakesPage> {
                 ),
                 const SizedBox(height: 10),
                 DropdownButtonFormField<String>(
+                  key: ValueKey('merge_target:$selectedSubject:$targetId'),
                   initialValue: targetId,
                   decoration: const InputDecoration(labelText: '合并到（保留）的标签'),
                   items: [
@@ -306,9 +306,18 @@ class _MistakesPageState extends ConsumerState<MistakesPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.extension<MasteryColors>()!;
+    final view = ref.watch(mistakesLibraryTabProvider);
+    ref.listen<AsyncValue<List<Mistake>>>(savedMistakesProvider, (_, next) {
+      if (_keywords.isNotEmpty && next.hasValue) {
+        _onKeywordsChanged(_keywords);
+      }
+    });
     final allMistakes = ref.watch(savedMistakesProvider).asData?.value ?? const [];
     final availableSubjects = {for (final m in allMistakes) m.subject}.toList()
       ..sort();
+    if (_subjectFilter != null && !availableSubjects.contains(_subjectFilter)) {
+      _subjectFilter = null;
+    }
     final courses = ref.watch(courseCoverageProvider);
 
     return Scaffold(
@@ -329,7 +338,7 @@ class _MistakesPageState extends ConsumerState<MistakesPage> {
           const SizedBox(width: 4),
         ],
       ),
-      floatingActionButton: _view == _LibraryView.mistakes
+      floatingActionButton: view == MistakesLibraryTab.mistakes
           ? FloatingActionButton.extended(
               onPressed: () => context.push('/capture'),
               icon: const Icon(Icons.add_a_photo_outlined),
@@ -349,25 +358,26 @@ class _MistakesPageState extends ConsumerState<MistakesPage> {
           final filtered = _applyLocalFilters(baseRows);
           return StudyList(
             children: [
-              SegmentedButton<_LibraryView>(
+              SegmentedButton<MistakesLibraryTab>(
                 segments: const [
                   ButtonSegment(
-                    value: _LibraryView.mistakes,
+                    value: MistakesLibraryTab.mistakes,
                     label: Text('错题列表'),
                     icon: Icon(Icons.edit_note),
                   ),
                   ButtonSegment(
-                    value: _LibraryView.courses,
+                    value: MistakesLibraryTab.courses,
                     label: Text('课程知识清单'),
                     icon: Icon(Icons.list_alt),
                   ),
                 ],
-                selected: {_view},
-                onSelectionChanged: (selection) =>
-                    setState(() => _view = selection.single),
+                selected: {view},
+                onSelectionChanged: (selection) => ref
+                    .read(mistakesLibraryTabProvider.notifier)
+                    .select(selection.single),
               ),
               const SizedBox(height: 14),
-              if (_view == _LibraryView.mistakes) ...[
+              if (view == MistakesLibraryTab.mistakes) ...[
                 TextField(
                   controller: _searchController,
                   decoration: InputDecoration(

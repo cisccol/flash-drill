@@ -94,6 +94,11 @@ void main() {
     expect(restoredSummary.mediaCount, 1);
     expect(await restoredMedia.readBytes(imgPath), imgBytes);
     expect((await mistakes.search()).length, 6);
+    // Verify FTS5 search stays functional after ZIP restore and seeding is idempotent.
+    final ftsHits = await mistakes.search(const MistakeFilter(keywords: '泰勒展开'));
+    expect(ftsHits, isNotEmpty);
+    expect(await seeder.seedDemoData(), 0);
+    expect((await mistakes.search()).length, 6);
   });
 
   test('BankImportParser parses JSON, Excel (.xlsx), and Markdown outlines', () {

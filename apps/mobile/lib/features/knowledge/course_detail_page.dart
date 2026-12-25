@@ -67,6 +67,7 @@ class _CourseDetailPageState extends ConsumerState<CourseDetailPage> {
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<int>(
+                  key: ValueKey('card_weight:$weight'),
                   initialValue: weight,
                   decoration: const InputDecoration(labelText: '考频 / 重要程度'),
                   items: const [
@@ -210,13 +211,10 @@ class _CourseDetailPageState extends ConsumerState<CourseDetailPage> {
     }
 
     final material = coverage.material;
-    return StreamBuilder<List<KnowledgeTag>>(
-      stream: ref
-          .read(knowledgeRepositoryProvider)
-          .watchTags(materialId: material.id),
-      builder: (context, snapshot) {
-        final tags = snapshot.data ?? const [];
-        return Scaffold(
+    final tags =
+        ref.watch(courseTagsProvider(material.id)).asData?.value ??
+        const <KnowledgeTag>[];
+    return Scaffold(
           appBar: AppBar(
             title: Text(material.title),
             actions: [
@@ -453,7 +451,5 @@ class _CourseDetailPageState extends ConsumerState<CourseDetailPage> {
             ],
           ),
         );
-      },
-    );
   }
 }

@@ -90,9 +90,31 @@ final savedMistakesProvider = StreamProvider<List<Mistake>>(
 final allTagsProvider = StreamProvider<List<KnowledgeTag>>(
   (ref) => ref.watch(knowledgeRepositoryProvider).watchTags(),
 );
+final mistakeTagsProvider = StreamProvider.family<List<KnowledgeTag>, String>(
+  (ref, mistakeId) =>
+      ref.watch(mistakeRepositoryProvider).watchTagsForMistake(mistakeId),
+);
+final courseTagsProvider = StreamProvider.family<List<KnowledgeTag>, String>(
+  (ref, materialId) =>
+      ref.watch(knowledgeRepositoryProvider).watchTags(materialId: materialId),
+);
 final courseCoverageProvider = StreamProvider<List<CourseCoverage>>(
   (ref) => ref.watch(knowledgeRepositoryProvider).watchCoverage(),
 );
+
+enum MistakesLibraryTab { mistakes, courses }
+
+class _MistakesLibraryTabNotifier extends Notifier<MistakesLibraryTab> {
+  @override
+  MistakesLibraryTab build() => MistakesLibraryTab.mistakes;
+
+  void select(MistakesLibraryTab tab) => state = tab;
+}
+
+final mistakesLibraryTabProvider =
+    NotifierProvider<_MistakesLibraryTabNotifier, MistakesLibraryTab>(
+      _MistakesLibraryTabNotifier.new,
+    );
 final dueFlashcardsProvider = StreamProvider<List<KnowledgeTag>>(
   (ref) => ref.watch(knowledgeRepositoryProvider).watchDueFlashcards(
     DateTime.now().toUtc().add(const Duration(minutes: 1)),

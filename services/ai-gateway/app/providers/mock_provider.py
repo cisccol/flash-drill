@@ -84,18 +84,48 @@ class MockProvider:
 
     async def extract_knowledge(self, request: KnowledgeExtractRequest) -> KnowledgeExtractResponse:
         chunks = outline_chunks(request, self.max_chunk_chars)
-        tags = []
+        tags: list[ExtractedTag] = []
         for chunk in chunks:
             if chunk is None:
-                name, summary = request.material_title, "Mock fixture for an image outline."
+                tags.append(ExtractedTag(
+                    name=request.material_title[:80], parent_name=None,
+                    summary="Mock fixture for an image outline.", exam_weight=2,
+                    suggested_question_types=["short_answer", "single_choice"],
+                ))
+                continue
+            parent: str | None = None
+            chunk_tags: list[ExtractedTag] = []
+            for raw_line in chunk.splitlines():
+                line = raw_line.strip()
+                if not line:
+                    continue
+                if line.startswith("#"):
+                    parent = line.lstrip("#").strip()[:80] or parent
+                    continue
+                if line.startswith(("-", "*", "•")):
+                    body = line[1:].strip()
+                    weight = 3 if ("必考" in body or "核心" in body) else (1 if "了解" in body else 2)
+                    sep = body.find("：") if "：" in body else body.find(":")
+                    if 0 < sep < 36:
+                        name = body[:sep].replace("**", "").strip()[:80]
+                        summary = sanitize_latex(body[sep + 1:].strip()) or name
+                    else:
+                        name = body.replace("**", "").strip()[:80]
+                        summary = sanitize_latex(body)
+                    if name:
+                        chunk_tags.append(ExtractedTag(
+                            name=name, parent_name=parent, summary=summary, exam_weight=weight,
+                            suggested_question_types=["single_choice", "short_answer"],
+                        ))
+            if chunk_tags:
+                tags.extend(chunk_tags)
             else:
                 lines = [line.strip("# \t-*") for line in chunk.splitlines()]
                 name = next((line for line in lines if line), request.material_title)
-                summary = sanitize_latex(chunk)
-            tags.append(ExtractedTag(
-                name=name[:80], parent_name=None, summary=summary, exam_weight=2,
-                suggested_question_types=["short_answer", "single_choice"],
-            ))
+                tags.append(ExtractedTag(
+                    name=name[:80], parent_name=None, summary=sanitize_latex(chunk), exam_weight=2,
+                    suggested_question_types=["short_answer", "single_choice"],
+                ))
         return KnowledgeExtractResponse(
             extracted_tags=deduplicate_tags(tags, request.existing_tags),
             chunk_count=len(chunks), ai_model_used=MOCK_MODEL,

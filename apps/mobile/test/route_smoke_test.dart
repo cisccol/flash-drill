@@ -102,6 +102,43 @@ void main() {
         await tester.tap(find.text('AI 期末自测').first);
         await tester.pumpAndSettle();
         expect(find.text('1. 选择备考课程与重点'), findsOneWidget);
+        await tester.tap(find.byType(BackButton));
+        await tester.pumpAndSettle();
+
+        // 5. From Courses view -> CourseDetail -> back -> Import outline offline
+        await tester.tap(find.text('高等数学（上）期末冲刺重点'));
+        await tester.pumpAndSettle();
+        expect(find.text('洛必达法则'), findsOneWidget);
+        await tester.tap(find.byType(BackButton));
+        await tester.pumpAndSettle();
+
+        // 6. From Home -> 「全部」 next to courses lands directly on 课程知识清单
+        await tester.tap(tab('首页'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('全部'));
+        await tester.pumpAndSettle();
+        expect(find.text('大学生期末 / 课程重点复习清单'), findsOneWidget);
+
+        // 7. Capture / Edit mistake dropdown reflects loaded stage & questionType
+        await tester.tap(find.text('错题列表'));
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.descendant(of: find.byType(Card), matching: find.byType(InkWell)).first,
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('编辑'));
+        await tester.pumpAndSettle();
+        expect(find.text('编辑错题'), findsOneWidget);
+        expect(find.text('大学 / 考试'), findsOneWidget);
+        await tester.tap(find.byType(BackButton));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byType(BackButton));
+        await tester.pumpAndSettle();
+
+        // 8. Question bank route opens cleanly
+        await tester.tap(find.byTooltip('题库管理'));
+        await tester.pumpAndSettle();
+        expect(find.text('题库与 AI 缓存管理'), findsOneWidget);
         expect(tester.takeException(), isNull);
       } finally {
         await tester.pumpWidget(const SizedBox());

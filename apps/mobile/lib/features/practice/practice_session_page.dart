@@ -78,7 +78,10 @@ class _PracticeSessionPageState extends ConsumerState<PracticeSessionPage> {
   int _targetDifficulty = 3;
   bool _autoCaptureWrong = true;
   bool _generating = false;
+  bool _initializingToday = false;
   int _recommendedTopUp = 0;
+  int? _localSimilarCount;
+  String? _countedMistakeId;
 
   // Running session state
   String? _sessionId;
@@ -102,38 +105,68 @@ class _PracticeSessionPageState extends ConsumerState<PracticeSessionPage> {
     _selectedMaterialId = widget.initialMaterialId;
     _selectedTagIds.addAll(widget.initialTagIds);
     if (widget.mode == PracticeView.today) {
+      _initializingToday = true;
       WidgetsBinding.instance.addPostFrameCallback((_) => _startTodayReview());
     }
   }
 
-  Future<void> _startTodayReview() async {
-    final now = DateTime.now().toUtc();
-    final mistakes = await ref.read(mistakeRepositoryProvider).search();
-    final due = mistakes
-        .where((m) => m.nextReviewAt == null || !m.nextReviewAt!.isAfter(now))
-        .toList();
-    final list = due.isNotEmpty ? due : mistakes.take(5).toList();
-    if (list.isEmpty || !mounted) return;
-    await _beginSession(
-      PracticeMode.mistakeReview,
-      [
-        for (final m in list)
-          _DrillItem(
-            target: PracticeTarget.mistake,
-            targetId: m.id,
-            sourceLabel: '错题重做',
-            subject: m.subject,
-            questionType: m.questionType,
-            difficulty: m.difficulty,
-            stem: m.stem,
-            options: StudyLabels.decodeStringList(m.optionsJson),
-            answer: m.answer,
-            analysis: m.analysis,
-            figurePath: m.figureImagePath,
-            originalPath: m.originalImagePath,
-          ),
-      ],
+  Future<void> _refreshLocalSimilarCount(Mistake mistake) async {
+    if (_countedMistakeId == mistake.id) return;
+    _countedMistakeId = mistake.id;
+    final tags = await ref
+        .read(mistakeRepositoryProvider)
+        .tagsForMistake(mistake.id);
+    final candidates = await ref
+        .read(questionBankRepositoryProvider)
+        .candidates(subject: mistake.subject, stage: mistake.stage);
+    final ranked = const RecommendationScorer().rank(
+      candidates,
+      primaryTagIds: tags.map((t) => t.id).toSet(),
+      difficulty: _targetDifficulty,
+      count: 10,
+      now: DateTime.now().toUtc(),
     );
+    if (!mounted || _countedMistakeId != mistake.id) return;
+    setState(() {
+      _localSimilarCount = ranked.candidates.length;
+      _recommendedTopUp = (_targetCount - ranked.candidates.length).clamp(0, 5);
+    });
+  }
+
+  Future<void> _startTodayReview() async {
+    try {
+      final now = DateTime.now().toUtc();
+      final mistakes = await ref.read(mistakeRepositoryProvider).search();
+      final due = mistakes
+          .where((m) => m.nextReviewAt == null || !m.nextReviewAt!.isAfter(now))
+          .toList();
+      final list = due.isNotEmpty ? due : mistakes.take(5).toList();
+      if (list.isEmpty || !mounted) return;
+      await _beginSession(
+        PracticeMode.mistakeReview,
+        [
+          for (final m in list)
+            _DrillItem(
+              target: PracticeTarget.mistake,
+              targetId: m.id,
+              sourceLabel: '错题重做',
+              subject: m.subject,
+              questionType: m.questionType,
+              difficulty: m.difficulty,
+              stem: m.stem,
+              options: StudyLabels.decodeStringList(m.optionsJson),
+              answer: m.answer,
+              analysis: m.analysis,
+              figurePath: m.figureImagePath,
+              originalPath: m.originalImagePath,
+            ),
+        ],
+      );
+    } finally {
+      if (mounted && _initializingToday) {
+        setState(() => _initializingToday = false);
+      }
+    }
   }
 
   Future<void> _startSimilarDrill({bool generateAiIfShort = false}) async {
@@ -425,15 +458,45 @@ class _PracticeSessionPageState extends ConsumerState<PracticeSessionPage> {
     });
   }
 
+  String _normalizeObjectiveAnswer(String raw, String questionType) {
+    final cleaned = raw.trim().toLowerCase().replaceAll(' ', '');
+    if (questionType == 'judge') {
+      if (const {'true', 't', '正确', '对', '√', 'yes', '1'}.contains(cleaned)) {
+        return 'true';
+      }
+      if (const {'false', 'f', '错误', '错', '×', 'no', '0'}.contains(cleaned)) {
+        return 'false';
+      }
+      return cleaned;
+    }
+    final letters = RegExp(r'[a-f]')
+        .allMatches(cleaned)
+        .map((m) => m.group(0)!)
+        .toSet()
+        .toList()
+      ..sort();
+    return letters.isEmpty ? cleaned : letters.join(',');
+  }
+
+  Set<String> _expectedOptionSet(_DrillItem item) {
+    final normalized = _normalizeObjectiveAnswer(item.answer, item.questionType);
+    if (item.questionType == 'judge') return {normalized};
+    return normalized
+        .split(',')
+        .map((e) => e.trim().toUpperCase())
+        .where((e) => e.isNotEmpty)
+        .toSet();
+  }
+
   Future<void> _submitObjective(_DrillItem item) async {
     if (_selectedChoices.isEmpty || _sessionId == null) return;
     final sortedSelected = _selectedChoices.toList()..sort();
     final userAns = sortedSelected.join(',');
-    final normalizedExpected = item.answer
-        .trim()
-        .toLowerCase()
-        .replaceAll(' ', '');
-    final normalizedUser = userAns.trim().toLowerCase().replaceAll(' ', '');
+    final normalizedExpected = _normalizeObjectiveAnswer(
+      item.answer,
+      item.questionType,
+    );
+    final normalizedUser = _normalizeObjectiveAnswer(userAns, item.questionType);
     final isCorrect = normalizedUser == normalizedExpected;
     final outcome = isCorrect ? ReviewOutcome.correct : ReviewOutcome.wrong;
     await _recordOutcome(item, outcome, userAnswer: userAns);
@@ -517,6 +580,9 @@ class _PracticeSessionPageState extends ConsumerState<PracticeSessionPage> {
   Widget _buildSetup(BuildContext context) {
     final theme = Theme.of(context);
     if (widget.mode == PracticeView.today) {
+      if (_initializingToday) {
+        return const Center(child: CircularProgressIndicator());
+      }
       return StudyList(
         children: [
           const EmptyStudyState(
@@ -534,14 +600,23 @@ class _PracticeSessionPageState extends ConsumerState<PracticeSessionPage> {
     }
 
     if (widget.mode == PracticeView.similar) {
-      final mistakes =
-          ref.watch(savedMistakesProvider).asData?.value ?? const [];
-      if (_selectedMistakeId == null && mistakes.isNotEmpty) {
+      final mistakesAsync = ref.watch(savedMistakesProvider);
+      if (mistakesAsync.isLoading && !mistakesAsync.hasValue) {
+        return const Center(child: CircularProgressIndicator());
+      }
+      final mistakes = mistakesAsync.asData?.value ?? const <Mistake>[];
+      if (mistakes.isNotEmpty &&
+          !mistakes.any((m) => m.id == _selectedMistakeId)) {
         _selectedMistakeId = mistakes.first.id;
       }
       final current = mistakes
           .where((m) => m.id == _selectedMistakeId)
           .firstOrNull;
+      if (current != null && _countedMistakeId != current.id) {
+        WidgetsBinding.instance.addPostFrameCallback(
+          (_) => _refreshLocalSimilarCount(current),
+        );
+      }
       return StudyList(
         children: [
           if (mistakes.isEmpty)
@@ -564,6 +639,7 @@ class _PracticeSessionPageState extends ConsumerState<PracticeSessionPage> {
                     ),
                     const SizedBox(height: 10),
                     DropdownButtonFormField<String>(
+                      key: ValueKey('similar_mistake:${current?.id}'),
                       initialValue: current?.id,
                       isExpanded: true,
                       items: [
@@ -577,7 +653,13 @@ class _PracticeSessionPageState extends ConsumerState<PracticeSessionPage> {
                             ),
                           ),
                       ],
-                      onChanged: (v) => setState(() => _selectedMistakeId = v),
+                      onChanged: (v) {
+                        setState(() {
+                          _selectedMistakeId = v;
+                          _countedMistakeId = null;
+                          _localSimilarCount = null;
+                        });
+                      },
                     ),
                     if (current != null) ...[
                       const SizedBox(height: 12),
@@ -589,12 +671,27 @@ class _PracticeSessionPageState extends ConsumerState<PracticeSessionPage> {
                         ),
                         child: SafeMathMarkdown(current.stem),
                       ),
+                      if (_localSimilarCount != null) ...[
+                        const SizedBox(height: 10),
+                        StudyPill(
+                          label: _localSimilarCount! > 0
+                              ? '本地已匹配 $_localSimilarCount 道同类题（优先自有题库）'
+                              : '本地暂无同知识点练习题，可点下方「AI 生成同类变式」一键补充',
+                          background: _localSimilarCount! > 0
+                              ? theme.colorScheme.secondaryContainer
+                              : const Color(0xfffff2dc),
+                          foreground: _localSimilarCount! > 0
+                              ? theme.colorScheme.onSecondaryContainer
+                              : const Color(0xff996417),
+                        ),
+                      ],
                     ],
                     const SizedBox(height: 14),
                     Row(
                       children: [
                         Expanded(
                           child: DropdownButtonFormField<int>(
+                            key: ValueKey('similar_cnt:$_targetCount'),
                             initialValue: _targetCount,
                             decoration: const InputDecoration(labelText: '练习题数'),
                             items: const [
@@ -603,13 +700,22 @@ class _PracticeSessionPageState extends ConsumerState<PracticeSessionPage> {
                               DropdownMenuItem(value: 5, child: Text('5 题')),
                             ],
                             onChanged: (v) {
-                              if (v != null) setState(() => _targetCount = v);
+                              if (v != null) {
+                                setState(() {
+                                  _targetCount = v;
+                                  if (_localSimilarCount != null) {
+                                    _recommendedTopUp =
+                                        (v - _localSimilarCount!).clamp(0, 5);
+                                  }
+                                });
+                              }
                             },
                           ),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
                           child: DropdownButtonFormField<int>(
+                            key: ValueKey('similar_diff:$_targetDifficulty'),
                             initialValue: _targetDifficulty,
                             decoration: const InputDecoration(labelText: '目标难度'),
                             items: [
@@ -674,10 +780,19 @@ class _PracticeSessionPageState extends ConsumerState<PracticeSessionPage> {
     }
 
     // Mode: PracticeView.quiz (期末知识点自测)
-    final courses = ref.watch(courseCoverageProvider).asData?.value ?? const [];
-    if (_selectedMaterialId == null && courses.isNotEmpty) {
+    final coursesAsync = ref.watch(courseCoverageProvider);
+    if (coursesAsync.isLoading && !coursesAsync.hasValue) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    final courses = coursesAsync.asData?.value ?? const [];
+    if (courses.isNotEmpty &&
+        !courses.any((c) => c.material.id == _selectedMaterialId)) {
       _selectedMaterialId = courses.first.material.id;
     }
+    final courseTags = _selectedMaterialId == null
+        ? const <KnowledgeTag>[]
+        : (ref.watch(courseTagsProvider(_selectedMaterialId!)).asData?.value ??
+              const <KnowledgeTag>[]);
 
     return StudyList(
       children: [
@@ -707,6 +822,7 @@ class _PracticeSessionPageState extends ConsumerState<PracticeSessionPage> {
                   ),
                   const SizedBox(height: 10),
                   DropdownButtonFormField<String>(
+                    key: ValueKey('quiz_mat:$_selectedMaterialId'),
                     initialValue: _selectedMaterialId,
                     decoration: const InputDecoration(labelText: '课程清单'),
                     items: [
@@ -722,40 +838,32 @@ class _PracticeSessionPageState extends ConsumerState<PracticeSessionPage> {
                     }),
                   ),
                   const SizedBox(height: 12),
-                  if (_selectedMaterialId != null)
-                    StreamBuilder<List<KnowledgeTag>>(
-                      stream: ref
-                          .read(knowledgeRepositoryProvider)
-                          .watchTags(materialId: _selectedMaterialId),
-                      builder: (context, snap) {
-                        final tags = snap.data ?? const [];
-                        return Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            for (final t in tags)
-                              FilterChip(
-                                label: Text(t.name),
-                                selected: _selectedTagIds.contains(t.id),
-                                onSelected: (sel) => setState(() {
-                                  if (sel) {
-                                    if (_selectedTagIds.length < 5) {
-                                      _selectedTagIds.add(t.id);
-                                    }
-                                  } else {
-                                    _selectedTagIds.remove(t.id);
-                                  }
-                                }),
-                              ),
-                          ],
-                        );
-                      },
-                    ),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final t in courseTags)
+                        FilterChip(
+                          label: Text(t.name),
+                          selected: _selectedTagIds.contains(t.id),
+                          onSelected: (sel) => setState(() {
+                            if (sel) {
+                              if (_selectedTagIds.length < 5) {
+                                _selectedTagIds.add(t.id);
+                              }
+                            } else {
+                              _selectedTagIds.remove(t.id);
+                            }
+                          }),
+                        ),
+                    ],
+                  ),
                   const SizedBox(height: 14),
                   Row(
                     children: [
                       Expanded(
                         child: DropdownButtonFormField<int>(
+                          key: ValueKey('quiz_cnt:$_targetCount'),
                           initialValue: _targetCount,
                           decoration: const InputDecoration(labelText: '自测题数'),
                           items: const [
@@ -771,6 +879,7 @@ class _PracticeSessionPageState extends ConsumerState<PracticeSessionPage> {
                       const SizedBox(width: 12),
                       Expanded(
                         child: DropdownButtonFormField<int>(
+                          key: ValueKey('quiz_diff:$_targetDifficulty'),
                           initialValue: _targetDifficulty,
                           decoration: const InputDecoration(labelText: '难度'),
                           items: [
@@ -922,22 +1031,55 @@ class _PracticeSessionPageState extends ConsumerState<PracticeSessionPage> {
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 4,
                               ),
-                              child: OutlinedButton(
-                                style: OutlinedButton.styleFrom(
-                                  backgroundColor:
-                                      _selectedChoices.contains(entry.$1)
-                                      ? theme.colorScheme.primaryContainer
-                                      : null,
-                                  minimumSize: const Size.fromHeight(48),
-                                ),
-                                onPressed: _revealed
-                                    ? null
-                                    : () => setState(() {
-                                        _selectedChoices
-                                          ..clear()
-                                          ..add(entry.$1);
-                                      }),
-                                child: Text(entry.$2),
+                              child: Builder(
+                                builder: (context) {
+                                  final selected = _selectedChoices.contains(
+                                    entry.$1,
+                                  );
+                                  final expected = _expectedOptionSet(
+                                    item,
+                                  ).contains(entry.$1);
+                                  Color? bg;
+                                  BorderSide? side;
+                                  if (_revealed) {
+                                    if (expected) {
+                                      bg = colors.mastered.withValues(
+                                        alpha: 0.16,
+                                      );
+                                      side = BorderSide(
+                                        color: colors.mastered,
+                                        width: 1.5,
+                                      );
+                                    } else if (selected) {
+                                      bg = colors.weak.withValues(alpha: 0.16);
+                                      side = BorderSide(
+                                        color: colors.weak,
+                                        width: 1.5,
+                                      );
+                                    }
+                                  } else if (selected) {
+                                    bg = theme.colorScheme.primaryContainer;
+                                    side = BorderSide(
+                                      color: theme.colorScheme.primary,
+                                      width: 1.5,
+                                    );
+                                  }
+                                  return OutlinedButton(
+                                    style: OutlinedButton.styleFrom(
+                                      backgroundColor: bg,
+                                      side: side,
+                                      minimumSize: const Size.fromHeight(48),
+                                    ),
+                                    onPressed: _revealed
+                                        ? null
+                                        : () => setState(() {
+                                            _selectedChoices
+                                              ..clear()
+                                              ..add(entry.$1);
+                                          }),
+                                    child: Text(entry.$2),
+                                  );
+                                },
                               ),
                             ),
                           ),
@@ -951,6 +1093,10 @@ class _PracticeSessionPageState extends ConsumerState<PracticeSessionPage> {
                         selected: _selectedChoices.contains(
                           StudyLabels.optionLetter(i),
                         ),
+                        revealed: _revealed,
+                        isCorrectOption: _expectedOptionSet(
+                          item,
+                        ).contains(StudyLabels.optionLetter(i)),
                         enabled: !_revealed,
                         onTap: () => setState(() {
                           final letter = StudyLabels.optionLetter(i);
@@ -1256,6 +1402,8 @@ class _OptionTile extends StatelessWidget {
     required this.letter,
     required this.content,
     required this.selected,
+    required this.revealed,
+    required this.isCorrectOption,
     required this.enabled,
     required this.onTap,
   });
@@ -1263,12 +1411,43 @@ class _OptionTile extends StatelessWidget {
   final String letter;
   final String content;
   final bool selected;
+  final bool revealed;
+  final bool isCorrectOption;
   final bool enabled;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = theme.extension<MasteryColors>()!;
+    Color bg = theme.colorScheme.surface;
+    Color border = theme.colorScheme.outlineVariant;
+    Color badgeBg = theme.colorScheme.surfaceContainerHighest;
+    Color badgeFg = theme.colorScheme.onSurfaceVariant;
+    var borderWidth = 1.0;
+
+    if (revealed) {
+      if (isCorrectOption) {
+        bg = colors.mastered.withValues(alpha: 0.14);
+        border = colors.mastered;
+        badgeBg = colors.mastered;
+        badgeFg = Colors.white;
+        borderWidth = 1.6;
+      } else if (selected) {
+        bg = colors.weak.withValues(alpha: 0.14);
+        border = colors.weak;
+        badgeBg = colors.weak;
+        badgeFg = Colors.white;
+        borderWidth = 1.6;
+      }
+    } else if (selected) {
+      bg = theme.colorScheme.primaryContainer;
+      border = theme.colorScheme.primary;
+      badgeBg = theme.colorScheme.primary;
+      badgeFg = Colors.white;
+      borderWidth = 1.5;
+    }
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: InkWell(
@@ -1277,33 +1456,22 @@ class _OptionTile extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
-            color: selected
-                ? theme.colorScheme.primaryContainer
-                : theme.colorScheme.surface,
+            color: bg,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: selected
-                  ? theme.colorScheme.primary
-                  : theme.colorScheme.outlineVariant,
-              width: selected ? 1.5 : 1,
-            ),
+            border: Border.all(color: border, width: borderWidth),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               CircleAvatar(
                 radius: 13,
-                backgroundColor: selected
-                    ? theme.colorScheme.primary
-                    : theme.colorScheme.surfaceContainerHighest,
+                backgroundColor: badgeBg,
                 child: Text(
                   letter,
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: selected
-                        ? Colors.white
-                        : theme.colorScheme.onSurfaceVariant,
+                    color: badgeFg,
                   ),
                 ),
               ),
