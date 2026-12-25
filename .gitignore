@@ -31,3 +31,6 @@ apps/mobile/ios/Flutter/ephemeral/
 apps/mobile/macos/Flutter/ephemeral/
 
 *.egg-info/
+
+# Exported release APKs
+releases/
