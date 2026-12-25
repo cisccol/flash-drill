@@ -1,0 +1,10 @@
+fastapi<1,>=0.115.14
+openai<3,>=1.99
+pydantic<3,>=2.11
+pydantic-settings<3,>=2.9
+uvicorn<1,>=0.34
+
+[test]
+httpx<1,>=0.28
+jsonschema<5,>=4.23
+pytest<9,>=8.3

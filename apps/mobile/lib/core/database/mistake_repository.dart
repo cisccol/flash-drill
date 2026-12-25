@@ -39,6 +39,8 @@ abstract interface class MistakeRepository {
     Set<String>? tagIds,
   });
   Future<void> delete(String id);
+  Future<List<KnowledgeTag>> tagsForMistake(String mistakeId);
+  Stream<List<KnowledgeTag>> watchTagsForMistake(String mistakeId);
 }
 
 class DriftMistakeRepository implements MistakeRepository {
@@ -188,4 +190,25 @@ class DriftMistakeRepository implements MistakeRepository {
           ..where((m) => m.id.equals(id) & m.deletedAt.isNull()))
         .write(MistakesCompanion(deletedAt: Value(now), updatedAt: Value(now)));
   }
+
+  Selectable<KnowledgeTag> _tagsForMistake(String mistakeId) => db
+      .customSelect(
+        '''
+    SELECT kt.* FROM knowledge_tags kt
+    JOIN mistake_tags mt ON mt.tag_id = kt.id
+    WHERE mt.mistake_id = ? AND mt.deleted_at IS NULL AND kt.deleted_at IS NULL
+    ORDER BY kt.exam_weight DESC, kt.name ASC
+  ''',
+        variables: [Variable(mistakeId)],
+        readsFrom: {db.knowledgeTags, db.mistakeTags},
+      )
+      .asyncMap((row) => db.knowledgeTags.map(row.data));
+
+  @override
+  Future<List<KnowledgeTag>> tagsForMistake(String mistakeId) =>
+      _tagsForMistake(mistakeId).get();
+
+  @override
+  Stream<List<KnowledgeTag>> watchTagsForMistake(String mistakeId) =>
+      _tagsForMistake(mistakeId).watch();
 }

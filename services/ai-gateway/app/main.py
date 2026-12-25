@@ -5,6 +5,7 @@ from typing import AsyncIterator, Optional
 
 from fastapi import APIRouter, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
 from starlette.exceptions import HTTPException
 from starlette.responses import JSONResponse
 
@@ -78,6 +79,13 @@ def create_app(settings: Optional[Settings] = None, provider: Optional[AIProvide
                               request.state.request_id)
 
     gateway.add_middleware(AuthRateLimitMiddleware, settings=settings, quota=DailyQuota())
+    gateway.add_middleware(
+        CORSMiddleware,
+        allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$",
+        allow_methods=["GET", "POST", "OPTIONS"],
+        allow_headers=["Content-Type", "X-App-Token", "X-Device-Id"],
+        expose_headers=["X-Request-Id", "X-RateLimit-Limit", "X-RateLimit-Remaining", "Retry-After"],
+    )
     gateway.include_router(health.router)
     api = APIRouter(prefix="/v1", responses={
         status: {"model": schema, "description": description}

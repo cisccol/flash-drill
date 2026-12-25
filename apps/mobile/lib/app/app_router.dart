@@ -3,9 +3,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../features/analytics/analytics_page.dart';
+import '../features/bank/question_bank_page.dart';
+import '../features/capture/capture_mistake_page.dart';
 import '../features/home/home_page.dart';
+import '../features/knowledge/course_detail_page.dart';
+import '../features/knowledge/knowledge_import_page.dart';
+import '../features/mistakes/mistake_detail_page.dart';
 import '../features/mistakes/mistakes_page.dart';
+import '../features/practice/flashcard_review_page.dart';
 import '../features/practice/practice_page.dart';
+import '../features/practice/practice_session_page.dart';
 import '../features/settings/settings_page.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -31,11 +38,41 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: '/practice',
                 builder: (_, _) => const PracticePage(),
                 routes: [
-                  for (final mode in PracticeView.values)
-                    GoRoute(
-                      path: mode.path,
-                      builder: (_, _) => PracticeModePage(mode),
+                  GoRoute(
+                    path: 'today',
+                    builder: (_, _) =>
+                        const PracticeSessionPage(mode: PracticeView.today),
+                  ),
+                  GoRoute(
+                    path: 'similar',
+                    builder: (_, state) => PracticeSessionPage(
+                      mode: PracticeView.similar,
+                      initialMistakeId: state.uri.queryParameters['mistakeId'],
                     ),
+                  ),
+                  GoRoute(
+                    path: 'quiz',
+                    builder: (_, state) {
+                      final rawTags = state.uri.queryParameters['tagIds'] ?? '';
+                      final tags = rawTags
+                          .split(',')
+                          .map((e) => e.trim())
+                          .where((e) => e.isNotEmpty)
+                          .toSet();
+                      return PracticeSessionPage(
+                        mode: PracticeView.quiz,
+                        initialMaterialId:
+                            state.uri.queryParameters['materialId'],
+                        initialTagIds: tags,
+                      );
+                    },
+                  ),
+                  GoRoute(
+                    path: 'flashcards',
+                    builder: (_, state) => FlashcardReviewPage(
+                      materialId: state.uri.queryParameters['materialId'],
+                    ),
+                  ),
                 ],
               ),
             ],
@@ -50,6 +87,27 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
         ],
       ),
+      GoRoute(path: '/capture', builder: (_, _) => const CaptureMistakePage()),
+      GoRoute(
+        path: '/mistakes/:id',
+        builder: (_, state) =>
+            MistakeDetailPage(mistakeId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/mistakes/:id/edit',
+        builder: (_, state) =>
+            CaptureMistakePage(mistakeId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/knowledge/import',
+        builder: (_, _) => const KnowledgeImportPage(),
+      ),
+      GoRoute(
+        path: '/knowledge/course/:id',
+        builder: (_, state) =>
+            CourseDetailPage(materialId: state.pathParameters['id']!),
+      ),
+      GoRoute(path: '/bank', builder: (_, _) => const QuestionBankPage()),
       GoRoute(path: '/settings', builder: (_, _) => const SettingsPage()),
     ],
   );

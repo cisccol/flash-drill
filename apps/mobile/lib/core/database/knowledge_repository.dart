@@ -29,11 +29,16 @@ abstract interface class KnowledgeRepository {
   Future<void> deleteMaterial(String id);
   Future<KnowledgeTag?> getTag(String id);
   Future<List<KnowledgeTag>> listTags({String? materialId});
+  Stream<List<KnowledgeTag>> watchTags({String? materialId, String? subject});
   Future<KnowledgeTag> upsertTag(KnowledgeTagsCompanion values);
   Future<void> updateTag(String id, KnowledgeTagsCompanion changes);
   Future<void> deleteTag(String id);
   Future<void> mergeTags({required String sourceId, required String targetId});
   Future<List<KnowledgeTag>> dueFlashcards(DateTime now, {String? materialId});
+  Stream<List<KnowledgeTag>> watchDueFlashcards(
+    DateTime now, {
+    String? materialId,
+  });
   Stream<List<CourseCoverage>> watchCoverage();
   Future<List<CourseCoverage>> coverage();
 }
@@ -102,19 +107,31 @@ class DriftKnowledgeRepository implements KnowledgeRepository {
 
   @override
   Future<List<KnowledgeTag>> listTags({String? materialId}) =>
-      (db.select(db.knowledgeTags)
-            ..where(
-              (t) =>
-                  t.deletedAt.isNull() &
-                  (materialId == null
-                      ? const Constant(true)
-                      : t.materialId.equals(materialId)),
-            )
-            ..orderBy([
-              (t) => OrderingTerm.asc(t.name),
-              (t) => OrderingTerm.asc(t.id),
-            ]))
-          .get();
+      _tagsQuery(materialId: materialId).get();
+
+  @override
+  Stream<List<KnowledgeTag>> watchTags({String? materialId, String? subject}) =>
+      _tagsQuery(materialId: materialId, subject: subject).watch();
+
+  SimpleSelectStatement<$KnowledgeTagsTable, KnowledgeTag> _tagsQuery({
+    String? materialId,
+    String? subject,
+  }) => db.select(db.knowledgeTags)
+    ..where(
+      (t) =>
+          t.deletedAt.isNull() &
+          (materialId == null
+              ? const Constant(true)
+              : t.materialId.equals(materialId)) &
+          (subject == null
+              ? const Constant(true)
+              : t.subject.equals(subject)),
+    )
+    ..orderBy([
+      (t) => OrderingTerm.desc(t.examWeight),
+      (t) => OrderingTerm.asc(t.name),
+      (t) => OrderingTerm.asc(t.id),
+    ]);
 
   @override
   Future<KnowledgeTag> upsertTag(KnowledgeTagsCompanion values) =>
@@ -331,28 +348,36 @@ class DriftKnowledgeRepository implements KnowledgeRepository {
     );
   }
 
+  SimpleSelectStatement<$KnowledgeTagsTable, KnowledgeTag> _dueFlashcardsQuery(
+    DateTime now, {
+    String? materialId,
+  }) => db.select(db.knowledgeTags)
+    ..where(
+      (t) =>
+          t.deletedAt.isNull() &
+          t.summary.equals('').not() &
+          (t.nextReviewAt.isNull() | t.nextReviewAt.isSmallerOrEqualValue(now)) &
+          (materialId == null
+              ? const Constant(true)
+              : t.materialId.equals(materialId)),
+    )
+    ..orderBy([
+      (t) => OrderingTerm.desc(t.examWeight),
+      (t) => OrderingTerm.asc(t.nextReviewAt),
+      (t) => OrderingTerm.asc(t.id),
+    ]);
+
   @override
   Future<List<KnowledgeTag>> dueFlashcards(
     DateTime now, {
     String? materialId,
-  }) =>
-      (db.select(db.knowledgeTags)
-            ..where(
-              (t) =>
-                  t.deletedAt.isNull() &
-                  t.summary.equals('').not() &
-                  (t.nextReviewAt.isNull() |
-                      t.nextReviewAt.isSmallerOrEqualValue(now)) &
-                  (materialId == null
-                      ? const Constant(true)
-                      : t.materialId.equals(materialId)),
-            )
-            ..orderBy([
-              (t) => OrderingTerm.desc(t.examWeight),
-              (t) => OrderingTerm.asc(t.nextReviewAt),
-              (t) => OrderingTerm.asc(t.id),
-            ]))
-          .get();
+  }) => _dueFlashcardsQuery(now, materialId: materialId).get();
+
+  @override
+  Stream<List<KnowledgeTag>> watchDueFlashcards(
+    DateTime now, {
+    String? materialId,
+  }) => _dueFlashcardsQuery(now, materialId: materialId).watch();
 
   Selectable<CourseCoverage> _coverage() => db
       .customSelect(

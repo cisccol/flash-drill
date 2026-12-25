@@ -12,7 +12,13 @@ class BankEntry {
 
 abstract interface class QuestionBankRepository {
   Future<Question?> get(String id);
+  Future<List<Question>> byIds(List<String> ids);
+  Future<List<Question>> forTags(Set<String> tagIds);
+  Stream<List<Question>> watchQuestions({String? sourceType, String? subject});
+  Stream<List<ImportBatch>> watchBatches();
   Future<Question> add(BankEntry entry);
+  Future<void> updateQuestion(String id, QuestionsCompanion changes);
+  Future<void> deleteQuestion(String id);
   Future<ImportBatch> importBatch({
     required String fileName,
     required String format,
@@ -36,8 +42,87 @@ class DriftQuestionBankRepository implements QuestionBankRepository {
   )..where((q) => q.id.equals(id) & q.deletedAt.isNull())).getSingleOrNull();
 
   @override
+  Future<List<Question>> byIds(List<String> ids) async {
+    if (ids.isEmpty) return const [];
+    final rows = await (db.select(
+      db.questions,
+    )..where((q) => q.id.isIn(ids) & q.deletedAt.isNull())).get();
+    final map = {for (final q in rows) q.id: q};
+    return [for (final id in ids) ?map[id]];
+  }
+
+  @override
+  Future<List<Question>> forTags(Set<String> tagIds) async {
+    if (tagIds.isEmpty) return const [];
+    final placeholders = List.filled(tagIds.length, '?').join(',');
+    final vars = [for (final id in tagIds) Variable(id)];
+    return db
+        .customSelect(
+          '''
+      SELECT DISTINCT q.* FROM questions q
+      LEFT JOIN question_tags qt ON qt.question_id = q.id AND qt.deleted_at IS NULL
+      WHERE q.deleted_at IS NULL
+        AND (q.source_tag_id IN ($placeholders) OR qt.tag_id IN ($placeholders))
+      ORDER BY CASE WHEN q.source_type = 'imported' THEN 0 ELSE 1 END, q.created_at DESC
+    ''',
+          variables: [...vars, ...vars],
+          readsFrom: {db.questions, db.questionTags},
+        )
+        .asyncMap((row) => db.questions.map(row.data))
+        .get();
+  }
+
+  @override
+  Stream<List<Question>> watchQuestions({
+    String? sourceType,
+    String? subject,
+  }) =>
+      (db.select(db.questions)
+            ..where(
+              (q) =>
+                  q.deletedAt.isNull() &
+                  (sourceType == null
+                      ? const Constant(true)
+                      : q.sourceType.equals(sourceType)) &
+                  (subject == null
+                      ? const Constant(true)
+                      : q.subject.equals(subject)),
+            )
+            ..orderBy([(q) => OrderingTerm.desc(q.createdAt)]))
+          .watch();
+
+  @override
+  Stream<List<ImportBatch>> watchBatches() =>
+      (db.select(db.importBatches)
+            ..where((b) => b.deletedAt.isNull())
+            ..orderBy([(b) => OrderingTerm.desc(b.createdAt)]))
+          .watch();
+
+  @override
   Future<Question> add(BankEntry entry) =>
       db.transaction(() => _insert(entry, entry.question));
+
+  @override
+  Future<void> updateQuestion(String id, QuestionsCompanion changes) async {
+    await (db.update(
+      db.questions,
+    )..where((q) => q.id.equals(id) & q.deletedAt.isNull())).write(
+      changes.copyWith(
+        id: const Value.absent(),
+        updatedAt: Value(DateTime.now().toUtc()),
+      ),
+    );
+  }
+
+  @override
+  Future<void> deleteQuestion(String id) async {
+    final now = DateTime.now().toUtc();
+    await (db.update(
+      db.questions,
+    )..where((q) => q.id.equals(id) & q.deletedAt.isNull())).write(
+      QuestionsCompanion(deletedAt: Value(now), updatedAt: Value(now)),
+    );
+  }
 
   Future<Question> _insert(BankEntry entry, QuestionsCompanion values) async {
     if (values.figureImagePath.present) {

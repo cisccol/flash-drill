@@ -1,0 +1,13 @@
+Metadata-Version: 2.4
+Name: smart-mistake-book-ai-gateway
+Version: 0.1.0
+Requires-Python: >=3.9
+Requires-Dist: fastapi<1,>=0.115.14
+Requires-Dist: openai<3,>=1.99
+Requires-Dist: pydantic<3,>=2.11
+Requires-Dist: pydantic-settings<3,>=2.9
+Requires-Dist: uvicorn<1,>=0.34
+Provides-Extra: test
+Requires-Dist: httpx<1,>=0.28; extra == "test"
+Requires-Dist: jsonschema<5,>=4.23; extra == "test"
+Requires-Dist: pytest<9,>=8.3; extra == "test"

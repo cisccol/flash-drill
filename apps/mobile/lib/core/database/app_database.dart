@@ -1,9 +1,5 @@
-import 'dart:io';
-
 import 'package:drift/drift.dart';
-import 'package:drift/native.dart';
-import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
+import 'package:drift_flutter/drift_flutter.dart';
 
 import 'tables.dart';
 
@@ -28,12 +24,13 @@ class AppDatabase extends _$AppDatabase {
 
   AppDatabase.local()
     : this(
-        LazyDatabase(() async {
-          final directory = await getApplicationDocumentsDirectory();
-          return NativeDatabase.createInBackground(
-            File(p.join(directory.path, 'smart_mistake_book.sqlite')),
-          );
-        }),
+        driftDatabase(
+          name: 'smart_mistake_book',
+          web: DriftWebOptions(
+            sqlite3Wasm: Uri.parse('sqlite3.wasm'),
+            driftWorker: Uri.parse('drift_worker.js'),
+          ),
+        ),
       );
 
   @override
@@ -71,8 +68,15 @@ class AppDatabase extends _$AppDatabase {
           DELETE FROM mistakes_fts WHERE rowid = old.rowid;
         END
       ''');
-      await batch(
-        (batch) => batch.insertAll(achievements, [
+      await seedDefaultAchievements();
+    },
+  );
+
+  Future<void> seedDefaultAchievements() async {
+    await batch(
+      (batch) => batch.insertAll(
+        achievements,
+        [
           AchievementsCompanion.insert(
             code: 'first_review',
             title: '整理第一道错题',
@@ -91,8 +95,9 @@ class AppDatabase extends _$AppDatabase {
             description: '完成一组期末知识点自测。',
             target: 1,
           ),
-        ]),
-      );
-    },
-  );
+        ],
+        mode: InsertMode.insertOrIgnore,
+      ),
+    );
+  }
 }

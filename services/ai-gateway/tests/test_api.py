@@ -30,6 +30,19 @@ def test_health_is_public(client) -> None:
     assert "X-RateLimit-Limit" not in response.headers
 
 
+def test_localhost_cors_preflight_is_allowed(client) -> None:
+    response = client.options(
+        "/v1/ocr/analyze",
+        headers={
+            "Origin": "http://127.0.0.1:8088",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "content-type,x-app-token,x-device-id",
+        },
+    )
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == "http://127.0.0.1:8088"
+
+
 @pytest.mark.parametrize("token", [None, "", "invalid"])
 def test_auth_precedes_body_validation_and_quota(client, token) -> None:
     headers = {"X-Device-Id": AUTH["X-Device-Id"]}
