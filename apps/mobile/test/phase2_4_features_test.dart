@@ -112,7 +112,7 @@ void main() {
 
       final backup = BackupService(db, media);
       final (zipBytes, exported) = await backup.exportZip();
-      expect(exported.schemaVersion, 3);
+      expect(exported.schemaVersion, 4);
       expect(exported.mistakeCount, 6);
       expect(exported.materialCount, 2);
       expect(exported.mediaCount, 1);

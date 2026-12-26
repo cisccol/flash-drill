@@ -87,6 +87,7 @@ class _MePageState extends ConsumerState<MePage> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text('刷题偏好', style: theme.textTheme.titleMedium),
+                  const SizedBox(height: 8),
                   const BrushPreferences(),
                 ],
               ),

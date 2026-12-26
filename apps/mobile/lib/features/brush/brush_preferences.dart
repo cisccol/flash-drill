@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_providers.dart';
+import '../../app/app_theme.dart';
 import '../../core/storage/study_prefs.dart';
 import 'brush_ui.dart';
 
@@ -42,15 +43,9 @@ class BrushPreferences extends ConsumerWidget {
           ),
           const SizedBox(height: 12),
         ],
-        _PreferenceSegments<ReadingSkin>(
-          label: '护眼外观',
-          segments: const [
-            ButtonSegment(value: ReadingSkin.light, label: Text('纯白')),
-            ButtonSegment(value: ReadingSkin.warm, label: Text('暖纸')),
-            ButtonSegment(value: ReadingSkin.dark, label: Text('暗夜')),
-          ],
+        _SkinSelector(
           current: prefs.readingSkin,
-          onChanged: (value) => update((p) => p.copyWith(readingSkin: value)),
+          onChanged: (skin) => update((p) => p.copyWith(readingSkin: skin)),
         ),
         const SizedBox(height: 12),
         _PreferenceSegments<double>(
@@ -78,6 +73,87 @@ class BrushPreferences extends ConsumerWidget {
     onChanged: (value) =>
         update((p) => p.copyWith(autoAdvanceOnCorrect: value)),
   );
+}
+
+class _SkinSelector extends StatelessWidget {
+  const _SkinSelector({required this.current, required this.onChanged});
+
+  final ReadingSkin current;
+  final ValueChanged<ReadingSkin> onChanged;
+
+  static const _labels = {
+    ReadingSkin.apple: '清透苹果白',
+    ReadingSkin.paper: '温润纸感',
+    ReadingSkin.midnight: '静谧暗夜',
+    ReadingSkin.mint: '森系薄荷',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('护眼外观', style: theme.textTheme.labelLarge),
+        const SizedBox(height: 5),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final columns = constraints.maxWidth >= 240 ? 2 : 1;
+            return Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                for (final skin in ReadingSkin.values)
+                  SizedBox(
+                    width: (constraints.maxWidth - 8 * (columns - 1)) / columns,
+                    child: ChoiceChip(
+                      label: Text(
+                        _labels[skin]!,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      avatar: _SkinSwatch(skin: skin),
+                      showCheckmark: false,
+                      selected: current == skin,
+                      onSelected: (_) => onChanged(skin),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
+}
+
+class _SkinSwatch extends StatelessWidget {
+  const _SkinSwatch({required this.skin});
+  final ReadingSkin skin;
+
+  @override
+  Widget build(BuildContext context) {
+    final preview = AppTheme.forSkin(skin);
+    final brush = preview.extension<BrushColors>()!;
+    return Container(
+      width: 19,
+      height: 19,
+      decoration: BoxDecoration(
+        gradient: brush.heroGradient,
+        border: Border.all(color: brush.heroBorder, width: 1.5),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      alignment: Alignment.bottomRight,
+      child: Container(
+        width: 7,
+        height: 7,
+        margin: const EdgeInsets.all(1.5),
+        decoration: BoxDecoration(
+          color: preview.colorScheme.primary,
+          shape: BoxShape.circle,
+        ),
+      ),
+    );
+  }
 }
 
 class _PreferenceSegments<T> extends StatelessWidget {

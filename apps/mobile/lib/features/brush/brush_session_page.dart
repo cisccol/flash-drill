@@ -13,6 +13,7 @@ import '../../core/import/exam_paper_parser.dart';
 import '../../core/models/study_labels.dart';
 import '../../core/storage/study_prefs.dart';
 import 'brush_answer_grid.dart';
+import 'brush_diagnosis.dart';
 import 'brush_models.dart';
 import 'brush_preferences.dart';
 import 'brush_question_view.dart';
@@ -58,6 +59,8 @@ class _BrushSessionPageState extends ConsumerState<BrushSessionPage> {
   final _answers = <int, String>{};
   final _grades = <int, bool>{};
   final _revealed = <int>{};
+  final _expandedExplanations = <int>{};
+  List<DeckQuestion> _examWrongQuestions = const [];
   final _aiByQuestion = <int, _QuestionAiState>{};
   final _favorites = <int>{};
   final _starPending = <int>{};
@@ -74,6 +77,7 @@ class _BrushSessionPageState extends ConsumerState<BrushSessionPage> {
   bool _writingOnPage = false;
   bool _submitting = false;
   bool _exitDialog = false;
+  bool _mastering = false;
 
   bool get _examInProgress =>
       widget.mode == BrushMode.exam && _view == _SessionView.questions;
@@ -116,6 +120,7 @@ class _BrushSessionPageState extends ConsumerState<BrushSessionPage> {
               : await repo.listDeckQuestions(
                   deckId,
                   questionType: questionType,
+                  excludeMastered: widget.mode != BrushMode.exam,
                 ),
       };
       if (widget.mode == BrushMode.random || widget.mode == BrushMode.exam) {
@@ -186,6 +191,7 @@ class _BrushSessionPageState extends ConsumerState<BrushSessionPage> {
     analysis: item.analysis,
     sectionTitle: item.sectionTitle,
     isFavorite: false,
+    isMastered: false,
     attemptCount: 0,
     correctCount: 0,
     wrongCount: 0,
@@ -231,7 +237,7 @@ class _BrushSessionPageState extends ConsumerState<BrushSessionPage> {
 
   void _changePage(int index) {
     _autoAdvance?.cancel();
-    if (_index == index) return;
+    if (index >= _order.length || _index == index) return;
     FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
       _index = index;
@@ -259,6 +265,7 @@ class _BrushSessionPageState extends ConsumerState<BrushSessionPage> {
 
   void _setAnswer(int index, String value) {
     if (_submitting ||
+        _mastering ||
         _view == _SessionView.review ||
         _grades.containsKey(index) ||
         _revealed.contains(index)) {
@@ -292,13 +299,14 @@ class _BrushSessionPageState extends ConsumerState<BrushSessionPage> {
   }
 
   void _confirmChoice(int index) {
+    if (_mastering) return;
     if (_examInProgress) {
       if (!_lastPage) _goToPage(_index + 1);
       return;
     }
     final question = _questions[index];
     if (question.answer.trim().isEmpty) {
-      setState(() => _revealed.add(index));
+      _reveal(index);
       return;
     }
     unawaited(
@@ -306,31 +314,56 @@ class _BrushSessionPageState extends ConsumerState<BrushSessionPage> {
     );
   }
 
+  void _reveal(int index) {
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() {
+      _revealed.add(index);
+      _expandedExplanations.add(index);
+    });
+  }
+
   Future<void> _grade(int index, bool correct) async {
     if (_view != _SessionView.questions ||
+        _mastering ||
         _examInProgress ||
         _grades.containsKey(index)) {
       return;
     }
     final prefs = ref.read(studyPrefsProvider).value ?? const StudyPrefs();
-    final autoAdvanceAt = _index;
-    setState(() => _grades[index] = correct);
-    unawaited(HapticFeedback.selectionClick());
-    if (correct &&
+    final type = _questions[index].questionType;
+    final fastCorrect =
+        correct &&
         prefs.autoAdvanceOnCorrect &&
+        (type == 'single_choice' || type == 'judge');
+    setState(() {
+      _grades[index] = correct;
+      if (!fastCorrect) _expandedExplanations.add(index);
+    });
+    unawaited(HapticFeedback.selectionClick());
+    if (fastCorrect &&
         _currentQuestion == index &&
         !_lastPage &&
         !_writingOnPage) {
       _autoAdvance?.cancel();
-      _autoAdvance = Timer(const Duration(milliseconds: 520), () {
+      _autoAdvance = Timer(const Duration(milliseconds: 280), () {
+        final pages = _pages;
         if (!mounted ||
-            _index != autoAdvanceAt ||
+            _order.isEmpty ||
+            _currentQuestion != index ||
+            _lastPage ||
             _writingOnPage ||
             ModalRoute.of(context)?.isCurrent != true ||
-            ref.read(studyPrefsProvider).value?.autoAdvanceOnCorrect == false) {
+            ref.read(studyPrefsProvider).value?.autoAdvanceOnCorrect == false ||
+            pages == null ||
+            !pages.hasClients) {
           return;
         }
-        _goToPage(autoAdvanceAt + 1);
+        unawaited(
+          pages.nextPage(
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOutCubic,
+          ),
+        );
       });
     }
     if (_transient) return;
@@ -344,7 +377,9 @@ class _BrushSessionPageState extends ConsumerState<BrushSessionPage> {
             slayThreshold: prefs.slayThreshold,
           );
       if (!mounted) return;
-      if (!correct) setState(() => _savedWrong.add(index));
+      if (!correct && result.question.inWrongBook) {
+        setState(() => _savedWrong.add(index));
+      }
       if (widget.mode == BrushMode.wrongBook && result.slayed) {
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
@@ -362,9 +397,45 @@ class _BrushSessionPageState extends ConsumerState<BrushSessionPage> {
       }
     } catch (_) {
       if (!mounted) return;
-      if (_currentQuestion == index) _autoAdvance?.cancel();
-      setState(() => _grades.remove(index));
+      if (_order.isNotEmpty && _currentQuestion == index) {
+        _autoAdvance?.cancel();
+      }
+      setState(() {
+        _grades.remove(index);
+        if (!_revealed.contains(index)) _expandedExplanations.remove(index);
+      });
       brushMessage(context, '作答记录保存失败，请重试。');
+    }
+  }
+
+  Future<void> _masterQuestion(int questionIndex) async {
+    if (_mastering) return;
+    _autoAdvance?.cancel();
+    setState(() => _mastering = true);
+    try {
+      await ref
+          .read(deckRepositoryProvider)
+          .setQuestionMastered(_questions[questionIndex].id, true);
+      if (!mounted) return;
+      final oldPages = _pages;
+      setState(() {
+        final removedAt = _order.indexOf(questionIndex);
+        _order.removeAt(removedAt);
+        if (removedAt < _index) _index--;
+        _index = _index.clamp(0, math.max(0, _order.length - 1));
+        _pages = _order.isEmpty
+            ? null
+            : PageController(initialPage: _index, keepPage: false);
+        _writingOnPage = false;
+      });
+      WidgetsBinding.instance.addPostFrameCallback((_) => oldPages?.dispose());
+      FocusManager.instance.primaryFocus?.unfocus();
+      unawaited(_savePosition(_index));
+      brushMessage(context, '已标熟，后续刷题不再出现（模拟考仍保留）');
+    } catch (_) {
+      if (mounted) brushMessage(context, '标熟失败，请重试。');
+    } finally {
+      if (mounted) setState(() => _mastering = false);
     }
   }
 
@@ -440,14 +511,20 @@ class _BrushSessionPageState extends ConsumerState<BrushSessionPage> {
     FocusManager.instance.primaryFocus?.unfocus();
     try {
       // A retry must never apply some answers twice or produce two records.
+      final wrongQuestions = <DeckQuestion>[];
+      final savedWrong = <int>{};
       await ref.read(databaseProvider).transaction(() async {
         for (final (index, q) in _questions.indexed) {
-          await repo.recordAnswer(
+          final result = await repo.recordAnswer(
             questionId: q.id,
             userAnswer: (_answers[index] ?? '').trim(),
             isCorrect: grades[index]!,
             slayThreshold: prefs.slayThreshold,
           );
+          if (!grades[index]!) {
+            wrongQuestions.add(result.question);
+            if (result.question.inWrongBook) savedWrong.add(index);
+          }
         }
         await repo.saveExamRecord(
           deckId: deckId,
@@ -463,7 +540,8 @@ class _BrushSessionPageState extends ConsumerState<BrushSessionPage> {
       setState(() {
         _elapsedSeconds = elapsed;
         _grades.addAll(grades);
-        _savedWrong.addAll(grades.keys.where((index) => !grades[index]!));
+        _savedWrong.addAll(savedWrong);
+        _examWrongQuestions = wrongQuestions;
         _view = _SessionView.result;
         _writingOnPage = false;
       });
@@ -481,8 +559,9 @@ class _BrushSessionPageState extends ConsumerState<BrushSessionPage> {
         for (final index in Iterable<int>.generate(_questions.length))
           if (!wrongOnly || _grades[index] == false) index,
       ];
+      _expandedExplanations.addAll(_order);
       _index = initial;
-      _pages = PageController(initialPage: initial);
+      _pages = PageController(initialPage: initial, keepPage: false);
       _view = _SessionView.review;
     });
     oldPages?.dispose();
@@ -624,7 +703,8 @@ class _BrushSessionPageState extends ConsumerState<BrushSessionPage> {
   Widget build(BuildContext context) {
     final prefs = ref.watch(studyPrefsProvider).value ?? const StudyPrefs();
     if (_view == _SessionView.result) return _examResult(context);
-    if (_loading || _questions.isEmpty) {
+    if (_order.isEmpty) {
+      final allMastered = _questions.isNotEmpty;
       return Scaffold(
         appBar: AppBar(
           leading: BackButton(onPressed: _leaveRoute),
@@ -633,8 +713,14 @@ class _BrushSessionPageState extends ConsumerState<BrushSessionPage> {
         body: _loading
             ? const Center(child: CircularProgressIndicator())
             : BrushEmpty(
-                icon: Icons.inbox_outlined,
-                title: _loadFailed ? '暂时无法读取题目' : '这里还没有题目',
+                icon: allMastered
+                    ? Icons.celebration_outlined
+                    : Icons.inbox_outlined,
+                title: allMastered
+                    ? '本组题目已全部标熟！'
+                    : _loadFailed
+                    ? '暂时无法读取题目'
+                    : '这里还没有题目',
                 actions: [
                   if (_loadFailed)
                     FilledButton(
@@ -725,6 +811,15 @@ class _BrushSessionPageState extends ConsumerState<BrushSessionPage> {
             ),
           ),
           actions: [
+            if (!_examInProgress && !_transient && _view != _SessionView.review)
+              TextButton(
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(48, 44),
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                ),
+                onPressed: _mastering ? null : () => _masterQuestion(current),
+                child: const Text('标熟'),
+              ),
             IconButton(
               tooltip: '草稿纸',
               icon: Icon(
@@ -783,6 +878,7 @@ class _BrushSessionPageState extends ConsumerState<BrushSessionPage> {
                   return false;
                 },
                 child: PageView.builder(
+                  key: ObjectKey(_pages),
                   controller: _pages,
                   itemCount: _order.length,
                   onPageChanged: _changePage,
@@ -867,9 +963,11 @@ class _BrushSessionPageState extends ConsumerState<BrushSessionPage> {
       revealed: _revealed.contains(index),
       onAnswer: (value) => _answer(index, value),
       onConfirm: () => _confirmChoice(index),
-      onReveal: () {
-        FocusManager.instance.primaryFocus?.unfocus();
-        setState(() => _revealed.add(index));
+      onReveal: () => _reveal(index),
+      explanationExpanded: _expandedExplanations.contains(index),
+      onShowExplanation: () {
+        _autoAdvance?.cancel();
+        setState(() => _expandedExplanations.add(index));
       },
       onSelfGrade: (correct) => _grade(index, correct),
       explanation: BrushExplanation(
@@ -916,6 +1014,13 @@ class _BrushSessionPageState extends ConsumerState<BrushSessionPage> {
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
                     ),
+                    if (_examWrongQuestions.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      BrushDiagnosisButton(
+                        wrongQuestions: _examWrongQuestions,
+                        contextTitle: '模拟考试',
+                      ),
+                    ],
                   ],
                 ),
               ),

@@ -221,8 +221,14 @@ class BackupService {
     final attempts = parseList('practice_attempts', PracticeAttempt.fromJson);
     final achievements = parseList('achievements', Achievement.fromJson);
 
-    final decks = parseList('question_decks', QuestionDeck.fromJson);
-    final deckQuestions = parseList('deck_questions', DeckQuestion.fromJson);
+    final decks = parseList('question_decks', (json) {
+      json.putIfAbsent('exam_date', () => null);
+      return QuestionDeck.fromJson(json);
+    });
+    final deckQuestions = parseList('deck_questions', (json) {
+      json.putIfAbsent('is_mastered', () => false);
+      return DeckQuestion.fromJson(json);
+    });
     final deckExamRecords = parseList(
       'deck_exam_records',
       DeckExamRecord.fromJson,

@@ -92,13 +92,30 @@ Map<String, dynamic> _zipObject(Archive archive, String name) =>
     jsonDecode(utf8.decode(archive.findFile(name)!.content as List<int>))
         as Map<String, dynamic>;
 
-Uint8List _legacyZip(Archive modern) {
+Uint8List _legacyZip(Archive modern, {int version = 2}) {
   final data = _zipObject(modern, 'data.json');
-  final manifest = _zipObject(modern, 'manifest.json')..['schema_version'] = 2;
-  for (final key in ['question_decks', 'deck_questions', 'deck_exam_records']) {
-    data.remove(key);
+  final manifest = _zipObject(modern, 'manifest.json')
+    ..['schema_version'] = version;
+  if (version < 3) {
+    for (final key in [
+      'question_decks',
+      'deck_questions',
+      'deck_exam_records',
+    ]) {
+      data.remove(key);
+    }
+  } else {
+    for (final deck in data['question_decks'] as List) {
+      (deck as Map).remove('exam_date');
+    }
+    for (final question in data['deck_questions'] as List) {
+      (question as Map).remove('is_mastered');
+    }
   }
   final archive = Archive();
+  for (final file in modern.files) {
+    if (file.name.startsWith('media/')) archive.addFile(file);
+  }
   for (final entry in {'manifest.json': manifest, 'data.json': data}.entries) {
     final bytes = utf8.encode(jsonEncode(entry.value));
     archive.addFile(ArchiveFile(entry.key, bytes.length, bytes));
@@ -110,7 +127,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test(
-    'upgrades a v2 SQLite file to v3 with legacy rows and required indexes',
+    'upgrades a v2 SQLite file to v4 with legacy rows and required indexes',
     () async {
       final dir = await Directory.systemTemp.createTemp('deck-v2-test-');
       addTearDown(() => dir.delete(recursive: true));
@@ -133,7 +150,7 @@ void main() {
         (await db.customSelect('PRAGMA user_version').getSingle()).read<int>(
           'user_version',
         ),
-        3,
+        4,
       );
       expect((await db.select(db.mistakes).getSingle()).stem, '保留的二元方程');
       expect((await db.select(db.userCategories).getSingle()).name, '数学');
@@ -142,6 +159,10 @@ void main() {
       for (final (name, columns) in [
         ('deck_questions_order', ['deck_id', 'order_index']),
         ('deck_questions_wrong_book', ['in_wrong_book', 'deleted_at']),
+        (
+          'deck_questions_deck_mastered',
+          ['deck_id', 'is_mastered', 'deleted_at'],
+        ),
       ]) {
         final rows = await db.customSelect('PRAGMA index_info($name)').get();
         expect(rows.map((row) => row.read<String>('name')), columns);
@@ -151,6 +172,65 @@ void main() {
         questions: [_question],
       );
       expect(await repository.listDeckQuestions(deck.id), hasLength(1));
+      expect(await db.customSelect('PRAGMA foreign_key_check').get(), isEmpty);
+    },
+  );
+
+  test(
+    'upgrades a v3 SQLite file with existing deck and question rows',
+    () async {
+      final dir = await Directory.systemTemp.createTemp('deck-v3-test-');
+      addTearDown(() => dir.delete(recursive: true));
+      final file = File('${dir.path}/v3.sqlite');
+      final old = AppDatabase(NativeDatabase(file));
+      final legacyRepo = DriftDeckRepository(old);
+      final deck = await legacyRepo.createDeckWithQuestions(
+        title: '旧版题库',
+        questions: [_question],
+      );
+      final question = (await legacyRepo.listDeckQuestions(deck.id)).single;
+      await legacyRepo.recordAnswer(
+        questionId: question.id,
+        userAnswer: 'B',
+        isCorrect: false,
+      );
+      // Recreate the v3 table layout and user_version on disk before reopening.
+      await old.customStatement('DROP INDEX deck_questions_deck_mastered');
+      await old.customStatement(
+        'ALTER TABLE deck_questions DROP COLUMN is_mastered',
+      );
+      await old.customStatement(
+        'ALTER TABLE question_decks DROP COLUMN exam_date',
+      );
+      await old.customStatement('PRAGMA user_version = 3');
+      await old.close();
+
+      final db = AppDatabase(NativeDatabase(file));
+      addTearDown(db.close);
+      final repo = DriftDeckRepository(db);
+      final restored = (await repo.listDeckQuestions(
+        deck.id,
+        excludeMastered: true,
+      )).single;
+      expect(restored.id, question.id);
+      expect(restored.isMastered, isFalse);
+      expect(restored.inWrongBook, isTrue);
+      expect(restored.lastUserAnswer, 'B');
+      expect((await repo.getDeck(deck.id))!.examDate, isNull);
+      final index = await db
+          .customSelect('PRAGMA index_info(deck_questions_deck_mastered)')
+          .get();
+      expect(index.map((row) => row.read<String>('name')), [
+        'deck_id',
+        'is_mastered',
+        'deleted_at',
+      ]);
+      expect(
+        (await db.customSelect('PRAGMA user_version').getSingle()).read<int>(
+          'user_version',
+        ),
+        4,
+      );
       expect(await db.customSelect('PRAGMA foreign_key_check').get(), isEmpty);
     },
   );
@@ -176,6 +256,149 @@ void main() {
       );
       return (deck, await repository.listDeckQuestions(deck.id));
     }
+
+    test(
+      'tracks mastery independently from exam counts and clears the wrong book',
+      () async {
+        final deck = await repository.createDeckWithQuestions(
+          title: '练习',
+          questions: [
+            _question,
+            _question,
+            const ParsedExamQuestion(
+              questionType: 'judge',
+              stem: '判断命题',
+              answer: 'true',
+            ),
+          ],
+        );
+        final questions = await repository.listDeckQuestions(deck.id);
+        final first = questions.first;
+        await repository.recordAnswer(
+          questionId: first.id,
+          userAnswer: 'B',
+          isCorrect: false,
+        );
+        final before = (await repository.listDecksWithStats()).single;
+        expect(before.activeAnsweredCount, 1);
+        now = now.add(const Duration(minutes: 1));
+        await repository.setQuestionMastered(first.id, true);
+        final stats = (await repository.listDecksWithStats()).single;
+        expect(stats.totalCount, 3);
+        expect(stats.masteredCount, 1);
+        expect(stats.activeTotalCount, 2);
+        expect(stats.activeAnsweredCount, 0);
+        expect(stats.typeCounts, {'single_choice': 2, 'judge': 1});
+        expect(stats.activeTypeCounts, {'single_choice': 1, 'judge': 1});
+        expect(stats.hasMultipleActiveTypes, isTrue);
+        expect(await repository.listWrongBook(), isEmpty);
+
+        final active = await repository.listDeckQuestions(
+          deck.id,
+          questionType: 'single_choice',
+          excludeMastered: true,
+        );
+        expect(active.map((q) => q.id), [questions[1].id]);
+        final all = await repository.listDeckQuestions(
+          deck.id,
+          questionType: 'single_choice',
+          excludeMastered: false,
+        );
+        expect(all, hasLength(2));
+        expect(all.first.isMastered, isTrue);
+        expect(all.first.updatedAt, now);
+        final missedInExam = await repository.recordAnswer(
+          questionId: first.id,
+          userAnswer: 'B',
+          isCorrect: false,
+        );
+        expect(missedInExam.question.wrongCount, 2);
+        expect(await repository.listWrongBook(), isEmpty);
+        await repository.setQuestionMastered(questions[1].id, true);
+        final oneType = (await repository.listDecksWithStats()).single;
+        expect(oneType.hasMultipleActiveTypes, isFalse);
+        expect(oneType.hasMultipleQuestionTypes, isTrue);
+
+        await repository.setQuestionMastered(first.id, false);
+        final restored = (await repository.listDecksWithStats()).single;
+        expect(restored.activeAnsweredCount, 1);
+        expect(restored.activeTotalCount, 2);
+        expect(await repository.listWrongBook(), isEmpty);
+      },
+    );
+
+    test('sets and clears a calendar-only exam date', () async {
+      final (deck, _) = await createDeck();
+      expect(deck.examDate, isNull);
+      await repository.setDeckExamDate(deck.id, DateTime(2027, 3, 14, 23, 50));
+      final saved = (await repository.listDecksWithStats()).single.deck;
+      expect(saved.examDate?.toUtc(), DateTime.utc(2027, 3, 14));
+      await repository.setDeckExamDate(deck.id, null);
+      expect((await repository.getDeck(deck.id))!.examDate, isNull);
+    });
+
+    test(
+      'searches case-insensitive literal substrings across decks and fields',
+      () async {
+        final a = await repository.createDeckWithQuestions(
+          title: '甲题库',
+          questions: const [
+            ParsedExamQuestion(
+              stem: 'Déjà Vu 的读音',
+              options: ['百分比 5%_甲', '乙'],
+              answer: 'A',
+            ),
+            ParsedExamQuestion(stem: '删除项 Déjà Vu', answer: 'A'),
+          ],
+        );
+        final b = await repository.createDeckWithQuestions(
+          title: '乙题库',
+          questions: const [
+            ParsedExamQuestion(
+              questionType: 'short_answer',
+              stem: '解释现象',
+              answer: 'Déjà vu',
+              analysis: '这是 déjà vu 的解释，另有检索词。',
+            ),
+          ],
+        );
+        final deleted = await repository.createDeckWithQuestions(
+          title: '已删题库',
+          questions: const [ParsedExamQuestion(stem: 'Déjà vu')],
+        );
+        final aQuestions = await repository.listDeckQuestions(a.id);
+        await repository.deleteQuestion(aQuestions.last.id);
+        await repository.setQuestionMastered(aQuestions.first.id, true);
+        // An active question row must still be skipped under a deleted deck.
+        await (db.update(db.questionDecks)
+              ..where((table) => table.id.equals(deleted.id)))
+            .write(QuestionDecksCompanion(deletedAt: Value(now)));
+        final results = await repository.searchAllQuestions('  DÉJÀ VU  ');
+        expect(results, hasLength(2));
+        expect(
+          results.map((result) => result.deckId),
+          unorderedEquals([a.id, b.id]),
+        );
+        expect(
+          results.map((result) => result.deckTitle),
+          unorderedEquals(['甲题库', '乙题库']),
+        );
+        expect(
+          (await repository.searchAllQuestions('5%_')).single.question.id,
+          aQuestions.first.id,
+        );
+        expect(
+          (await repository.searchAllQuestions('检索词')).single.deckId,
+          b.id,
+        );
+        expect(
+          await repository.searchAllQuestions('déjà', limit: 1),
+          hasLength(1),
+        );
+        expect(await repository.searchAllQuestions('   '), isEmpty);
+        expect(await repository.searchAllQuestions('déjà', limit: 0), isEmpty);
+      },
+    );
 
     test(
       'counts active questions by type and filters them in deck order',
@@ -591,7 +814,7 @@ void main() {
       );
     });
 
-    test('round-trips v3 backup and figures, excludes credentials, restores v2 ZIP', () async {
+    test('round-trips v4 backup and figures, excludes credentials, and restores v3/v2 ZIPs', () async {
       FlutterSecureStorage.setMockInitialValues({});
       final settings = PluginGatewaySettingsStore(preferences: _Preferences());
       const secret = 'a-unique-test-api-key-which-must-stay-private';
@@ -629,8 +852,10 @@ void main() {
         wrongQuestionIds: [id],
       );
 
+      await repository.setQuestionMastered(id, true);
+      await repository.setDeckExamDate(deck.id, DateTime(2027, 1, 8));
       final (zip, exported) = await BackupService(db, media).exportZip();
-      expect(exported.schemaVersion, 3);
+      expect(exported.schemaVersion, 4);
       expect(exported.mediaCount, 1);
       final archive = ZipDecoder().decodeBytes(zip);
       expect(archive.files.map((f) => f.name), [
@@ -648,15 +873,34 @@ void main() {
         containsAll(['question_decks', 'deck_questions', 'deck_exam_records']),
       );
 
+      expect(
+        (_zipObject(archive, 'data.json')['deck_questions'] as List)
+            .single['is_mastered'],
+        isTrue,
+      );
+      expect(
+        (_zipObject(archive, 'data.json')['question_decks'] as List)
+            .single['exam_date'],
+        isNotNull,
+      );
+
       final target = _RestoreTarget();
       addTearDown(target.close);
       final targetRepository = DriftDeckRepository(target, now: () => now);
       final targetMedia = _MemoryMedia();
       final backups = BackupService(target, targetMedia);
       final restored = await backups.restoreZip(zip);
-      expect(restored.schemaVersion, 3);
-      expect(await targetRepository.getDeck(deck.id), deck);
-      expect((await targetRepository.listWrongBook()).single.id, id);
+      expect(restored.schemaVersion, 4);
+      expect(
+        (await targetRepository.getDeck(deck.id))!.examDate?.toUtc(),
+        DateTime.utc(2027, 1, 8),
+      );
+      final restoredQuestion = (await targetRepository.listDeckQuestions(
+        deck.id,
+      )).single;
+      expect(restoredQuestion.id, id);
+      expect(restoredQuestion.isMastered, isTrue);
+      expect(await targetRepository.listWrongBook(), isEmpty);
       expect(
         (await targetRepository.watchExamRecords().first).single.durationSec,
         12,
@@ -670,6 +914,19 @@ void main() {
         await target.customSelect('PRAGMA foreign_key_check').get(),
         isEmpty,
       );
+
+      final legacyV3 = await backups.restoreZip(
+        _legacyZip(archive, version: 3),
+      );
+      expect(legacyV3.schemaVersion, 3);
+      expect((await targetRepository.getDeck(deck.id))!.examDate, isNull);
+      final legacyQuestion = (await targetRepository.listDeckQuestions(deck.id))
+          .single;
+      expect(legacyQuestion.id, id);
+      expect(legacyQuestion.isMastered, isFalse);
+      expect(legacyQuestion.attemptCount, 1);
+      expect(legacyQuestion.lastUserAnswer, 'B');
+      expect(targetMedia.files[figure], [1, 2, 3]);
 
       final legacy = await backups.restoreZip(_legacyZip(archive));
       expect(legacy.schemaVersion, 2);

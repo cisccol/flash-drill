@@ -16,6 +16,9 @@ class DeckWithStats {
     required this.wrongBookCount,
     required this.favoriteCount,
     this.typeCounts = const {},
+    this.masteredCount = 0,
+    this.activeAnsweredCount = 0,
+    this.activeTypeCounts = const {},
   });
 
   final QuestionDeck deck;
@@ -27,9 +30,29 @@ class DeckWithStats {
   final int wrongBookCount;
   final int favoriteCount;
   final Map<String, int> typeCounts;
+  final int masteredCount;
+  final int activeAnsweredCount;
+  final Map<String, int> activeTypeCounts;
+
+  int get activeTotalCount => totalCount - masteredCount;
+
+  bool get hasMultipleActiveTypes =>
+      activeTypeCounts.values.where((count) => count > 0).length >= 2;
 
   bool get hasMultipleQuestionTypes =>
       typeCounts.values.where((count) => count > 0).length >= 2;
+}
+
+class DeckQuestionSearchHit {
+  const DeckQuestionSearchHit({
+    required this.deckId,
+    required this.deckTitle,
+    required this.question,
+  });
+
+  final String deckId;
+  final String deckTitle;
+  final DeckQuestion question;
 }
 
 class OverallBrushStats {
@@ -71,6 +94,13 @@ abstract interface class DeckRepository {
   Future<List<DeckQuestion>> listDeckQuestions(
     String deckId, {
     String? questionType,
+    bool excludeMastered = false,
+  });
+  Future<void> setQuestionMastered(String questionId, bool mastered);
+  Future<void> setDeckExamDate(String deckId, DateTime? examDate);
+  Future<List<DeckQuestionSearchHit>> searchAllQuestions(
+    String query, {
+    int limit = 60,
   });
   Stream<List<DeckQuestion>> watchWrongBook({String? deckId});
   Future<List<DeckQuestion>> listWrongBook({
@@ -133,49 +163,64 @@ class DriftDeckRepository implements DeckRepository {
   final DateTime Function() _now;
   final ExamPaperParser _parser;
 
-  Selectable<DeckWithStats> _decksWithStats() => db
-      .customSelect(
-        '''
-    SELECT d.*,
-      count(q.id) AS total_count,
-      count(CASE WHEN q.attempt_count > 0 THEN 1 END) AS answered_count,
-      count(CASE WHEN q.last_outcome = 'correct' THEN 1 END) AS correct_count,
-      count(CASE WHEN q.in_wrong_book THEN 1 END) AS wrong_book_count,
-      count(CASE WHEN q.is_favorite THEN 1 END) AS favorite_count,
-      count(CASE WHEN q.question_type = 'single_choice' THEN 1 END) AS single_choice,
-      count(CASE WHEN q.question_type = 'multi_choice' THEN 1 END) AS multi_choice,
-      count(CASE WHEN q.question_type = 'judge' THEN 1 END) AS judge,
-      count(CASE WHEN q.question_type = 'fill_blank' THEN 1 END) AS fill_blank,
-      count(CASE WHEN q.question_type = 'short_answer' THEN 1 END) AS short_answer
-    FROM question_decks d
-    LEFT JOIN deck_questions q ON d.id = q.deck_id AND q.deleted_at IS NULL
-    WHERE d.deleted_at IS NULL
-    GROUP BY d.id
-    ORDER BY d.sort_order, d.created_at, d.id
-    ''',
-        readsFrom: {db.questionDecks, db.deckQuestions},
-      )
-      .map(
-        (row) => DeckWithStats(
-          deck: db.questionDecks.map(row.data),
-          totalCount: row.read<int>('total_count'),
-          answeredCount: row.read<int>('answered_count'),
-          correctCount: row.read<int>('correct_count'),
-          wrongBookCount: row.read<int>('wrong_book_count'),
-          favoriteCount: row.read<int>('favorite_count'),
-          typeCounts: {
-            for (final type in [
-              'single_choice',
-              'multi_choice',
-              'judge',
-              'fill_blank',
-              'short_answer',
-            ])
-              if (row.read<int>(type) case final count when count > 0)
-                type: count,
-          },
-        ),
-      );
+  static const _questionTypes = [
+    'single_choice',
+    'multi_choice',
+    'judge',
+    'fill_blank',
+    'short_answer',
+  ];
+
+  Map<String, int> _typeCounts(QueryRow row, {String prefix = ''}) => {
+    for (final type in _questionTypes)
+      if (row.read<int>('$prefix$type') case final count when count > 0)
+        type: count,
+  };
+
+  Selectable<DeckWithStats> _decksWithStats() {
+    final typeColumns = [
+      for (final type in _questionTypes) ...[
+        "count(CASE WHEN q.question_type = '$type' THEN 1 END) AS $type",
+        "count(CASE WHEN q.question_type = '$type' AND NOT q.is_mastered "
+            "THEN 1 END) AS active_$type",
+      ],
+    ].join(', ');
+    return db
+        .customSelect(
+          """
+      SELECT d.*,
+        count(q.id) AS total_count,
+        count(CASE WHEN q.attempt_count > 0 THEN 1 END) AS answered_count,
+        count(CASE WHEN q.last_outcome = 'correct' THEN 1 END) AS correct_count,
+        count(CASE WHEN q.in_wrong_book THEN 1 END) AS wrong_book_count,
+        count(CASE WHEN q.is_favorite THEN 1 END) AS favorite_count,
+        count(CASE WHEN q.is_mastered THEN 1 END) AS mastered_count,
+        count(CASE WHEN NOT q.is_mastered AND q.attempt_count > 0
+          THEN 1 END) AS active_answered_count,
+        $typeColumns
+      FROM question_decks d
+      LEFT JOIN deck_questions q ON d.id = q.deck_id AND q.deleted_at IS NULL
+      WHERE d.deleted_at IS NULL
+      GROUP BY d.id
+      ORDER BY d.sort_order, d.created_at, d.id
+      """,
+          readsFrom: {db.questionDecks, db.deckQuestions},
+        )
+        .map(
+          (row) => DeckWithStats(
+            deck: db.questionDecks.map(row.data),
+            totalCount: row.read<int>('total_count'),
+            answeredCount: row.read<int>('answered_count'),
+            correctCount: row.read<int>('correct_count'),
+            wrongBookCount: row.read<int>('wrong_book_count'),
+            favoriteCount: row.read<int>('favorite_count'),
+            masteredCount: row.read<int>('mastered_count'),
+            activeAnsweredCount: row.read<int>('active_answered_count'),
+            typeCounts: _typeCounts(row),
+            activeTypeCounts: _typeCounts(row, prefix: 'active_'),
+          ),
+        );
+  }
 
   @override
   Stream<List<DeckWithStats>> watchDecksWithStats() =>
@@ -199,6 +244,7 @@ class DriftDeckRepository implements DeckRepository {
     String? questionType,
     bool wrong = false,
     bool favorite = false,
+    bool excludeMastered = false,
   }) {
     return db.select(db.deckQuestions)
       ..where(
@@ -207,6 +253,7 @@ class DriftDeckRepository implements DeckRepository {
           if (deckId != null) q.deckId.equals(deckId),
           if (wrong) q.inWrongBook.equals(true),
           if (favorite) q.isFavorite.equals(true),
+          if (excludeMastered) q.isMastered.equals(false),
           if (questionType == 'choice')
             q.questionType.isIn(['single_choice', 'multi_choice'])
           else if (questionType != null && questionType.isNotEmpty)
@@ -229,7 +276,67 @@ class DriftDeckRepository implements DeckRepository {
   Future<List<DeckQuestion>> listDeckQuestions(
     String deckId, {
     String? questionType,
-  }) => _questions(deckId: deckId, questionType: questionType).get();
+    bool excludeMastered = false,
+  }) => _questions(
+    deckId: deckId,
+    questionType: questionType,
+    excludeMastered: excludeMastered,
+  ).get();
+
+  @override
+  Future<List<DeckQuestionSearchHit>> searchAllQuestions(
+    String query, {
+    int limit = 60,
+  }) async {
+    final term = query.trim().toLowerCase();
+    if (term.isEmpty || limit <= 0) return const [];
+
+    final q = db.deckQuestions;
+    final d = db.questionDecks;
+    const pageSize = 128;
+    final hits = <DeckQuestionSearchHit>[];
+    String? afterId;
+    // SQLite's built-in case folding only covers ASCII. Match Unicode in Dart
+    // and page by ID so a broad search can stop as soon as it has enough hits.
+    while (hits.length < limit) {
+      final rows =
+          await (db.select(q).join([
+                  innerJoin(d, d.id.equalsExp(q.deckId), useColumns: false),
+                ])
+                ..addColumns([d.title])
+                ..where(
+                  q.deletedAt.isNull() &
+                      d.deletedAt.isNull() &
+                      (afterId == null
+                          ? const Constant(true)
+                          : q.id.isBiggerThanValue(afterId)),
+                )
+                ..orderBy([OrderingTerm.asc(q.id)])
+                ..limit(pageSize))
+              .get();
+      for (final row in rows) {
+        final question = row.readTable(q);
+        if ([
+          question.stem,
+          question.optionsJson,
+          question.answer,
+          question.analysis,
+        ].any((value) => value.toLowerCase().contains(term))) {
+          hits.add(
+            DeckQuestionSearchHit(
+              deckId: question.deckId,
+              deckTitle: row.read(d.title)!,
+              question: question,
+            ),
+          );
+          if (hits.length == limit) return hits;
+        }
+      }
+      if (rows.length < pageSize) break;
+      afterId = rows.last.readTable(q).id;
+    }
+    return hits;
+  }
 
   @override
   Stream<List<DeckQuestion>> watchWrongBook({String? deckId}) =>
@@ -371,6 +478,29 @@ class DriftDeckRepository implements DeckRepository {
       );
 
   @override
+  Future<void> setDeckExamDate(String deckId, DateTime? examDate) =>
+      _updateDeck(deckId).write(
+        QuestionDecksCompanion(
+          examDate: Value(
+            examDate == null
+                ? null
+                : DateTime.utc(examDate.year, examDate.month, examDate.day),
+          ),
+          updatedAt: Value(_now()),
+        ),
+      );
+
+  @override
+  Future<void> setQuestionMastered(String questionId, bool mastered) =>
+      _updateQuestion(questionId).write(
+        DeckQuestionsCompanion(
+          isMastered: Value(mastered),
+          inWrongBook: mastered ? const Value(false) : const Value.absent(),
+          updatedAt: Value(_now()),
+        ),
+      );
+
+  @override
   Future<void> updateLastPosition(String deckId, int position) {
     RangeError.checkNotNegative(position, 'position');
     return _updateDeck(deckId).write(
@@ -464,7 +594,10 @@ class DriftDeckRepository implements DeckRepository {
           correctCount: Value(previous.correctCount + (isCorrect ? 1 : 0)),
           wrongCount: Value(previous.wrongCount + (isCorrect ? 0 : 1)),
           consecutiveCorrect: Value(consecutive),
-          inWrongBook: Value(!isCorrect || (previous.inWrongBook && !slayed)),
+          inWrongBook: Value(
+            !previous.isMastered &&
+                (!isCorrect || (previous.inWrongBook && !slayed)),
+          ),
           lastUserAnswer: Value(userAnswer),
           lastOutcome: Value(isCorrect ? 'correct' : 'wrong'),
           lastAnsweredAt: Value(now),

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -39,7 +41,7 @@ void main() {
       expect(defaults.activeDeckId, isNull);
       expect(defaults.autoAdvanceOnCorrect, isTrue);
       expect(defaults.slayThreshold, 1);
-      expect(defaults.readingSkin, ReadingSkin.light);
+      expect(defaults.readingSkin, ReadingSkin.apple);
       expect(defaults.fontScale, 1);
 
       final notifier = providers.read(studyPrefsProvider.notifier);
@@ -50,30 +52,68 @@ void main() {
         notifier.updatePrefs(
           (p) => p.copyWith(
             autoAdvanceOnCorrect: false,
-            readingSkin: ReadingSkin.warm,
+            readingSkin: ReadingSkin.paper,
             fontScale: 1.2,
           ),
         ),
       ]);
       expect(
         providers.read(studyPrefsProvider).requireValue.readingSkin,
-        ReadingSkin.warm,
+        ReadingSkin.paper,
       );
       final persisted = await StudyPrefsStore(preferences: prefs).load();
       expect(persisted.activeDeckId, 'math');
       expect(persisted.autoAdvanceOnCorrect, isFalse);
       expect(persisted.slayThreshold, 2);
-      expect(persisted.readingSkin, ReadingSkin.warm);
+      expect(persisted.readingSkin, ReadingSkin.paper);
       expect(persisted.fontScale, 1.2);
       await notifier.updatePrefs(
-        (p) =>
-            p.copyWith(clearActiveDeckId: true, readingSkin: ReadingSkin.dark),
+        (p) => p.copyWith(
+          clearActiveDeckId: true,
+          readingSkin: ReadingSkin.midnight,
+        ),
       );
       final cleared = await store.load();
       expect(cleared.activeDeckId, isNull);
-      expect(cleared.readingSkin, ReadingSkin.dark);
+      expect(cleared.readingSkin, ReadingSkin.midnight);
     },
   );
+
+  test('maps legacy skins and persists all four designer skins', () async {
+    const key = 'study_prefs_v2';
+    final preferences = _MemoryPrefs();
+    final store = StudyPrefsStore(preferences: preferences);
+    for (final entry in {
+      'light': ReadingSkin.apple,
+      'warm': ReadingSkin.paper,
+      'dark': ReadingSkin.midnight,
+      'unknown': ReadingSkin.apple,
+    }.entries) {
+      preferences.values[key] = jsonEncode({
+        'readingSkin': entry.key,
+        'activeDeckId': 'my-deck',
+        'autoAdvanceOnCorrect': false,
+      });
+      final prefs = await store.load();
+      expect(prefs.readingSkin, entry.value);
+      expect(prefs.activeDeckId, 'my-deck');
+      expect(prefs.autoAdvanceOnCorrect, isFalse);
+    }
+    expect(ReadingSkin.values.map((skin) => skin.name), [
+      'apple',
+      'paper',
+      'midnight',
+      'mint',
+    ]);
+    for (final skin in ReadingSkin.values) {
+      await store.update((prefs) => prefs.copyWith(readingSkin: skin));
+      expect(
+        jsonDecode(preferences.values[key]! as String)['readingSkin'],
+        skin.name,
+      );
+      expect((await store.load()).readingSkin, skin);
+    }
+  });
 
   test('seeds exactly once, preserves the flag after deletion, and permits a manual reload', () async {
     final db = AppDatabase(NativeDatabase.memory());

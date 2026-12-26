@@ -25,7 +25,7 @@ class SmartMistakeBookApp extends ConsumerWidget {
       },
     ),
     theme: AppTheme.forSkin(
-      ref.watch(studyPrefsProvider).value?.readingSkin ?? ReadingSkin.light,
+      ref.watch(studyPrefsProvider).value?.readingSkin ?? ReadingSkin.apple,
     ),
     locale: const Locale('zh'),
     supportedLocales: const [Locale('zh'), Locale('en')],

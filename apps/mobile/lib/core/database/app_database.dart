@@ -39,7 +39,7 @@ class AppDatabase extends _$AppDatabase {
       );
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -61,6 +61,14 @@ class AppDatabase extends _$AppDatabase {
           await migrator.createTable(deckExamRecords);
           await migrator.createIndex(deckQuestionsOrder);
           await migrator.createIndex(deckQuestionsWrongBook);
+          await migrator.createIndex(deckQuestionsDeckMastered);
+        });
+      } else if (from < 4) {
+        // Upgrades from before v3 create the deck tables with the current schema.
+        await transaction(() async {
+          await migrator.addColumn(deckQuestions, deckQuestions.isMastered);
+          await migrator.createIndex(deckQuestionsDeckMastered);
+          await migrator.addColumn(questionDecks, questionDecks.examDate);
         });
       }
     },

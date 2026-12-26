@@ -2,14 +2,14 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
-enum ReadingSkin { light, warm, dark }
+enum ReadingSkin { apple, paper, midnight, mint }
 
 class StudyPrefs {
   const StudyPrefs({
     this.activeDeckId,
     this.autoAdvanceOnCorrect = true,
     this.slayThreshold = 1,
-    this.readingSkin = ReadingSkin.light,
+    this.readingSkin = ReadingSkin.apple,
     this.fontScale = 1.0,
   }) : assert(slayThreshold == 1 || slayThreshold == 2),
        assert(fontScale > 0 && fontScale < double.infinity);
@@ -58,9 +58,13 @@ class StudyPrefsStore {
         activeDeckId: deckId is String && deckId.isNotEmpty ? deckId : null,
         autoAdvanceOnCorrect: advance is bool ? advance : true,
         slayThreshold: data['slayThreshold'] == 2 ? 2 : 1,
-        readingSkin:
-            ReadingSkin.values.asNameMap()[data['readingSkin']] ??
-            ReadingSkin.light,
+        readingSkin: switch (data['readingSkin']) {
+          'light' || 'apple' => ReadingSkin.apple,
+          'warm' || 'paper' => ReadingSkin.paper,
+          'dark' || 'midnight' => ReadingSkin.midnight,
+          'mint' => ReadingSkin.mint,
+          _ => ReadingSkin.apple,
+        },
         fontScale: scale is num && scale.isFinite && scale > 0
             ? scale.toDouble()
             : 1,

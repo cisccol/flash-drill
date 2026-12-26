@@ -24,6 +24,8 @@ class BrushQuestionView extends StatelessWidget {
     required this.onReveal,
     required this.onSelfGrade,
     required this.explanation,
+    required this.explanationExpanded,
+    required this.onShowExplanation,
     super.key,
   });
 
@@ -38,6 +40,8 @@ class BrushQuestionView extends StatelessWidget {
   final VoidCallback onReveal;
   final ValueChanged<bool> onSelfGrade;
   final Widget explanation;
+  final bool explanationExpanded;
+  final VoidCallback onShowExplanation;
 
   @override
   Widget build(BuildContext context) {
@@ -138,7 +142,15 @@ class BrushQuestionView extends StatelessWidget {
               ),
             ],
           ],
-          if (showAnswer) ...[
+          if (showAnswer && !explanationExpanded)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                onPressed: onShowExplanation,
+                child: const Text('查看解析'),
+              ),
+            ),
+          if (showAnswer && explanationExpanded) ...[
             const SizedBox(height: 8),
             explanation,
             if (grade == null)
@@ -196,8 +208,8 @@ class _OptionCard extends StatelessWidget {
     final colors = theme.colorScheme;
     final brush = BrushColors.of(context);
     final (ink, fill, border) = switch ((correct, wrong, selected)) {
-      (true, _, _) => (brush.correct, brush.correctBg, brush.correct),
-      (_, true, _) => (brush.wrong, brush.wrongBg, brush.wrong),
+      (true, _, _) => (brush.correct, brush.correctBg, brush.correctBorder),
+      (_, true, _) => (brush.wrong, brush.wrongBg, brush.wrongBorder),
       (_, _, true) => (colors.primary, brush.selectedBg, colors.primary),
       _ => (colors.onSurfaceVariant, colors.surface, colors.outlineVariant),
     };

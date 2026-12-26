@@ -7852,6 +7852,17 @@ class $QuestionDecksTable extends QuestionDecks
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  static const VerificationMeta _examDateMeta = const VerificationMeta(
+    'examDate',
+  );
+  @override
+  late final GeneratedColumn<DateTime> examDate = GeneratedColumn<DateTime>(
+    'exam_date',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -7862,6 +7873,7 @@ class $QuestionDecksTable extends QuestionDecks
     category,
     lastPosition,
     sortOrder,
+    examDate,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -7925,6 +7937,12 @@ class $QuestionDecksTable extends QuestionDecks
         sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta),
       );
     }
+    if (data.containsKey('exam_date')) {
+      context.handle(
+        _examDateMeta,
+        examDate.isAcceptableOrUnknown(data['exam_date']!, _examDateMeta),
+      );
+    }
     return context;
   }
 
@@ -7966,6 +7984,10 @@ class $QuestionDecksTable extends QuestionDecks
         DriftSqlType.int,
         data['${effectivePrefix}sort_order'],
       )!,
+      examDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}exam_date'],
+      ),
     );
   }
 
@@ -7984,6 +8006,7 @@ class QuestionDeck extends DataClass implements Insertable<QuestionDeck> {
   final String category;
   final int lastPosition;
   final int sortOrder;
+  final DateTime? examDate;
   const QuestionDeck({
     required this.id,
     required this.createdAt,
@@ -7993,6 +8016,7 @@ class QuestionDeck extends DataClass implements Insertable<QuestionDeck> {
     required this.category,
     required this.lastPosition,
     required this.sortOrder,
+    this.examDate,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -8007,6 +8031,9 @@ class QuestionDeck extends DataClass implements Insertable<QuestionDeck> {
     map['category'] = Variable<String>(category);
     map['last_position'] = Variable<int>(lastPosition);
     map['sort_order'] = Variable<int>(sortOrder);
+    if (!nullToAbsent || examDate != null) {
+      map['exam_date'] = Variable<DateTime>(examDate);
+    }
     return map;
   }
 
@@ -8022,6 +8049,9 @@ class QuestionDeck extends DataClass implements Insertable<QuestionDeck> {
       category: Value(category),
       lastPosition: Value(lastPosition),
       sortOrder: Value(sortOrder),
+      examDate: examDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(examDate),
     );
   }
 
@@ -8039,6 +8069,7 @@ class QuestionDeck extends DataClass implements Insertable<QuestionDeck> {
       category: serializer.fromJson<String>(json['category']),
       lastPosition: serializer.fromJson<int>(json['lastPosition']),
       sortOrder: serializer.fromJson<int>(json['sortOrder']),
+      examDate: serializer.fromJson<DateTime?>(json['exam_date']),
     );
   }
   @override
@@ -8053,6 +8084,7 @@ class QuestionDeck extends DataClass implements Insertable<QuestionDeck> {
       'category': serializer.toJson<String>(category),
       'lastPosition': serializer.toJson<int>(lastPosition),
       'sortOrder': serializer.toJson<int>(sortOrder),
+      'exam_date': serializer.toJson<DateTime?>(examDate),
     };
   }
 
@@ -8065,6 +8097,7 @@ class QuestionDeck extends DataClass implements Insertable<QuestionDeck> {
     String? category,
     int? lastPosition,
     int? sortOrder,
+    Value<DateTime?> examDate = const Value.absent(),
   }) => QuestionDeck(
     id: id ?? this.id,
     createdAt: createdAt ?? this.createdAt,
@@ -8074,6 +8107,7 @@ class QuestionDeck extends DataClass implements Insertable<QuestionDeck> {
     category: category ?? this.category,
     lastPosition: lastPosition ?? this.lastPosition,
     sortOrder: sortOrder ?? this.sortOrder,
+    examDate: examDate.present ? examDate.value : this.examDate,
   );
   QuestionDeck copyWithCompanion(QuestionDecksCompanion data) {
     return QuestionDeck(
@@ -8087,6 +8121,7 @@ class QuestionDeck extends DataClass implements Insertable<QuestionDeck> {
           ? data.lastPosition.value
           : this.lastPosition,
       sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+      examDate: data.examDate.present ? data.examDate.value : this.examDate,
     );
   }
 
@@ -8100,7 +8135,8 @@ class QuestionDeck extends DataClass implements Insertable<QuestionDeck> {
           ..write('title: $title, ')
           ..write('category: $category, ')
           ..write('lastPosition: $lastPosition, ')
-          ..write('sortOrder: $sortOrder')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('examDate: $examDate')
           ..write(')'))
         .toString();
   }
@@ -8115,6 +8151,7 @@ class QuestionDeck extends DataClass implements Insertable<QuestionDeck> {
     category,
     lastPosition,
     sortOrder,
+    examDate,
   );
   @override
   bool operator ==(Object other) =>
@@ -8127,7 +8164,8 @@ class QuestionDeck extends DataClass implements Insertable<QuestionDeck> {
           other.title == this.title &&
           other.category == this.category &&
           other.lastPosition == this.lastPosition &&
-          other.sortOrder == this.sortOrder);
+          other.sortOrder == this.sortOrder &&
+          other.examDate == this.examDate);
 }
 
 class QuestionDecksCompanion extends UpdateCompanion<QuestionDeck> {
@@ -8139,6 +8177,7 @@ class QuestionDecksCompanion extends UpdateCompanion<QuestionDeck> {
   final Value<String> category;
   final Value<int> lastPosition;
   final Value<int> sortOrder;
+  final Value<DateTime?> examDate;
   final Value<int> rowid;
   const QuestionDecksCompanion({
     this.id = const Value.absent(),
@@ -8149,6 +8188,7 @@ class QuestionDecksCompanion extends UpdateCompanion<QuestionDeck> {
     this.category = const Value.absent(),
     this.lastPosition = const Value.absent(),
     this.sortOrder = const Value.absent(),
+    this.examDate = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   QuestionDecksCompanion.insert({
@@ -8160,6 +8200,7 @@ class QuestionDecksCompanion extends UpdateCompanion<QuestionDeck> {
     this.category = const Value.absent(),
     this.lastPosition = const Value.absent(),
     this.sortOrder = const Value.absent(),
+    this.examDate = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : title = Value(title);
   static Insertable<QuestionDeck> custom({
@@ -8171,6 +8212,7 @@ class QuestionDecksCompanion extends UpdateCompanion<QuestionDeck> {
     Expression<String>? category,
     Expression<int>? lastPosition,
     Expression<int>? sortOrder,
+    Expression<DateTime>? examDate,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -8182,6 +8224,7 @@ class QuestionDecksCompanion extends UpdateCompanion<QuestionDeck> {
       if (category != null) 'category': category,
       if (lastPosition != null) 'last_position': lastPosition,
       if (sortOrder != null) 'sort_order': sortOrder,
+      if (examDate != null) 'exam_date': examDate,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -8195,6 +8238,7 @@ class QuestionDecksCompanion extends UpdateCompanion<QuestionDeck> {
     Value<String>? category,
     Value<int>? lastPosition,
     Value<int>? sortOrder,
+    Value<DateTime?>? examDate,
     Value<int>? rowid,
   }) {
     return QuestionDecksCompanion(
@@ -8206,6 +8250,7 @@ class QuestionDecksCompanion extends UpdateCompanion<QuestionDeck> {
       category: category ?? this.category,
       lastPosition: lastPosition ?? this.lastPosition,
       sortOrder: sortOrder ?? this.sortOrder,
+      examDate: examDate ?? this.examDate,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -8237,6 +8282,9 @@ class QuestionDecksCompanion extends UpdateCompanion<QuestionDeck> {
     if (sortOrder.present) {
       map['sort_order'] = Variable<int>(sortOrder.value);
     }
+    if (examDate.present) {
+      map['exam_date'] = Variable<DateTime>(examDate.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -8254,6 +8302,7 @@ class QuestionDecksCompanion extends UpdateCompanion<QuestionDeck> {
           ..write('category: $category, ')
           ..write('lastPosition: $lastPosition, ')
           ..write('sortOrder: $sortOrder, ')
+          ..write('examDate: $examDate, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -8428,6 +8477,21 @@ class $DeckQuestionsTable extends DeckQuestions
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _isMasteredMeta = const VerificationMeta(
+    'isMastered',
+  );
+  @override
+  late final GeneratedColumn<bool> isMastered = GeneratedColumn<bool>(
+    'is_mastered',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_mastered" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _attemptCountMeta = const VerificationMeta(
     'attemptCount',
   );
@@ -8553,6 +8617,7 @@ class $DeckQuestionsTable extends DeckQuestions
     sectionTitle,
     figureImagePath,
     isFavorite,
+    isMastered,
     attemptCount,
     correctCount,
     wrongCount,
@@ -8670,6 +8735,12 @@ class $DeckQuestionsTable extends DeckQuestions
       context.handle(
         _isFavoriteMeta,
         isFavorite.isAcceptableOrUnknown(data['is_favorite']!, _isFavoriteMeta),
+      );
+    }
+    if (data.containsKey('is_mastered')) {
+      context.handle(
+        _isMasteredMeta,
+        isMastered.isAcceptableOrUnknown(data['is_mastered']!, _isMasteredMeta),
       );
     }
     if (data.containsKey('attempt_count')) {
@@ -8815,6 +8886,10 @@ class $DeckQuestionsTable extends DeckQuestions
         DriftSqlType.bool,
         data['${effectivePrefix}is_favorite'],
       )!,
+      isMastered: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_mastered'],
+      )!,
       attemptCount: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}attempt_count'],
@@ -8875,6 +8950,7 @@ class DeckQuestion extends DataClass implements Insertable<DeckQuestion> {
   final String sectionTitle;
   final String? figureImagePath;
   final bool isFavorite;
+  final bool isMastered;
   final int attemptCount;
   final int correctCount;
   final int wrongCount;
@@ -8899,6 +8975,7 @@ class DeckQuestion extends DataClass implements Insertable<DeckQuestion> {
     required this.sectionTitle,
     this.figureImagePath,
     required this.isFavorite,
+    required this.isMastered,
     required this.attemptCount,
     required this.correctCount,
     required this.wrongCount,
@@ -8930,6 +9007,7 @@ class DeckQuestion extends DataClass implements Insertable<DeckQuestion> {
       map['figure_image_path'] = Variable<String>(figureImagePath);
     }
     map['is_favorite'] = Variable<bool>(isFavorite);
+    map['is_mastered'] = Variable<bool>(isMastered);
     map['attempt_count'] = Variable<int>(attemptCount);
     map['correct_count'] = Variable<int>(correctCount);
     map['wrong_count'] = Variable<int>(wrongCount);
@@ -8970,6 +9048,7 @@ class DeckQuestion extends DataClass implements Insertable<DeckQuestion> {
           ? const Value.absent()
           : Value(figureImagePath),
       isFavorite: Value(isFavorite),
+      isMastered: Value(isMastered),
       attemptCount: Value(attemptCount),
       correctCount: Value(correctCount),
       wrongCount: Value(wrongCount),
@@ -9010,6 +9089,7 @@ class DeckQuestion extends DataClass implements Insertable<DeckQuestion> {
       sectionTitle: serializer.fromJson<String>(json['sectionTitle']),
       figureImagePath: serializer.fromJson<String?>(json['figureImagePath']),
       isFavorite: serializer.fromJson<bool>(json['isFavorite']),
+      isMastered: serializer.fromJson<bool>(json['is_mastered']),
       attemptCount: serializer.fromJson<int>(json['attemptCount']),
       correctCount: serializer.fromJson<int>(json['correctCount']),
       wrongCount: serializer.fromJson<int>(json['wrongCount']),
@@ -9041,6 +9121,7 @@ class DeckQuestion extends DataClass implements Insertable<DeckQuestion> {
       'sectionTitle': serializer.toJson<String>(sectionTitle),
       'figureImagePath': serializer.toJson<String?>(figureImagePath),
       'isFavorite': serializer.toJson<bool>(isFavorite),
+      'is_mastered': serializer.toJson<bool>(isMastered),
       'attemptCount': serializer.toJson<int>(attemptCount),
       'correctCount': serializer.toJson<int>(correctCount),
       'wrongCount': serializer.toJson<int>(wrongCount),
@@ -9068,6 +9149,7 @@ class DeckQuestion extends DataClass implements Insertable<DeckQuestion> {
     String? sectionTitle,
     Value<String?> figureImagePath = const Value.absent(),
     bool? isFavorite,
+    bool? isMastered,
     int? attemptCount,
     int? correctCount,
     int? wrongCount,
@@ -9094,6 +9176,7 @@ class DeckQuestion extends DataClass implements Insertable<DeckQuestion> {
         ? figureImagePath.value
         : this.figureImagePath,
     isFavorite: isFavorite ?? this.isFavorite,
+    isMastered: isMastered ?? this.isMastered,
     attemptCount: attemptCount ?? this.attemptCount,
     correctCount: correctCount ?? this.correctCount,
     wrongCount: wrongCount ?? this.wrongCount,
@@ -9138,6 +9221,9 @@ class DeckQuestion extends DataClass implements Insertable<DeckQuestion> {
       isFavorite: data.isFavorite.present
           ? data.isFavorite.value
           : this.isFavorite,
+      isMastered: data.isMastered.present
+          ? data.isMastered.value
+          : this.isMastered,
       attemptCount: data.attemptCount.present
           ? data.attemptCount.value
           : this.attemptCount,
@@ -9185,6 +9271,7 @@ class DeckQuestion extends DataClass implements Insertable<DeckQuestion> {
           ..write('sectionTitle: $sectionTitle, ')
           ..write('figureImagePath: $figureImagePath, ')
           ..write('isFavorite: $isFavorite, ')
+          ..write('isMastered: $isMastered, ')
           ..write('attemptCount: $attemptCount, ')
           ..write('correctCount: $correctCount, ')
           ..write('wrongCount: $wrongCount, ')
@@ -9214,6 +9301,7 @@ class DeckQuestion extends DataClass implements Insertable<DeckQuestion> {
     sectionTitle,
     figureImagePath,
     isFavorite,
+    isMastered,
     attemptCount,
     correctCount,
     wrongCount,
@@ -9242,6 +9330,7 @@ class DeckQuestion extends DataClass implements Insertable<DeckQuestion> {
           other.sectionTitle == this.sectionTitle &&
           other.figureImagePath == this.figureImagePath &&
           other.isFavorite == this.isFavorite &&
+          other.isMastered == this.isMastered &&
           other.attemptCount == this.attemptCount &&
           other.correctCount == this.correctCount &&
           other.wrongCount == this.wrongCount &&
@@ -9268,6 +9357,7 @@ class DeckQuestionsCompanion extends UpdateCompanion<DeckQuestion> {
   final Value<String> sectionTitle;
   final Value<String?> figureImagePath;
   final Value<bool> isFavorite;
+  final Value<bool> isMastered;
   final Value<int> attemptCount;
   final Value<int> correctCount;
   final Value<int> wrongCount;
@@ -9293,6 +9383,7 @@ class DeckQuestionsCompanion extends UpdateCompanion<DeckQuestion> {
     this.sectionTitle = const Value.absent(),
     this.figureImagePath = const Value.absent(),
     this.isFavorite = const Value.absent(),
+    this.isMastered = const Value.absent(),
     this.attemptCount = const Value.absent(),
     this.correctCount = const Value.absent(),
     this.wrongCount = const Value.absent(),
@@ -9319,6 +9410,7 @@ class DeckQuestionsCompanion extends UpdateCompanion<DeckQuestion> {
     this.sectionTitle = const Value.absent(),
     this.figureImagePath = const Value.absent(),
     this.isFavorite = const Value.absent(),
+    this.isMastered = const Value.absent(),
     this.attemptCount = const Value.absent(),
     this.correctCount = const Value.absent(),
     this.wrongCount = const Value.absent(),
@@ -9346,6 +9438,7 @@ class DeckQuestionsCompanion extends UpdateCompanion<DeckQuestion> {
     Expression<String>? sectionTitle,
     Expression<String>? figureImagePath,
     Expression<bool>? isFavorite,
+    Expression<bool>? isMastered,
     Expression<int>? attemptCount,
     Expression<int>? correctCount,
     Expression<int>? wrongCount,
@@ -9372,6 +9465,7 @@ class DeckQuestionsCompanion extends UpdateCompanion<DeckQuestion> {
       if (sectionTitle != null) 'section_title': sectionTitle,
       if (figureImagePath != null) 'figure_image_path': figureImagePath,
       if (isFavorite != null) 'is_favorite': isFavorite,
+      if (isMastered != null) 'is_mastered': isMastered,
       if (attemptCount != null) 'attempt_count': attemptCount,
       if (correctCount != null) 'correct_count': correctCount,
       if (wrongCount != null) 'wrong_count': wrongCount,
@@ -9400,6 +9494,7 @@ class DeckQuestionsCompanion extends UpdateCompanion<DeckQuestion> {
     Value<String>? sectionTitle,
     Value<String?>? figureImagePath,
     Value<bool>? isFavorite,
+    Value<bool>? isMastered,
     Value<int>? attemptCount,
     Value<int>? correctCount,
     Value<int>? wrongCount,
@@ -9426,6 +9521,7 @@ class DeckQuestionsCompanion extends UpdateCompanion<DeckQuestion> {
       sectionTitle: sectionTitle ?? this.sectionTitle,
       figureImagePath: figureImagePath ?? this.figureImagePath,
       isFavorite: isFavorite ?? this.isFavorite,
+      isMastered: isMastered ?? this.isMastered,
       attemptCount: attemptCount ?? this.attemptCount,
       correctCount: correctCount ?? this.correctCount,
       wrongCount: wrongCount ?? this.wrongCount,
@@ -9484,6 +9580,9 @@ class DeckQuestionsCompanion extends UpdateCompanion<DeckQuestion> {
     if (isFavorite.present) {
       map['is_favorite'] = Variable<bool>(isFavorite.value);
     }
+    if (isMastered.present) {
+      map['is_mastered'] = Variable<bool>(isMastered.value);
+    }
     if (attemptCount.present) {
       map['attempt_count'] = Variable<int>(attemptCount.value);
     }
@@ -9534,6 +9633,7 @@ class DeckQuestionsCompanion extends UpdateCompanion<DeckQuestion> {
           ..write('sectionTitle: $sectionTitle, ')
           ..write('figureImagePath: $figureImagePath, ')
           ..write('isFavorite: $isFavorite, ')
+          ..write('isMastered: $isMastered, ')
           ..write('attemptCount: $attemptCount, ')
           ..write('correctCount: $correctCount, ')
           ..write('wrongCount: $wrongCount, ')
@@ -10248,6 +10348,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'deck_questions_wrong_book',
     'CREATE INDEX deck_questions_wrong_book ON deck_questions (in_wrong_book, deleted_at)',
   );
+  late final Index deckQuestionsDeckMastered = Index(
+    'deck_questions_deck_mastered',
+    'CREATE INDEX deck_questions_deck_mastered ON deck_questions (deck_id, is_mastered, deleted_at)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -10280,6 +10384,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     practiceAttemptsQuestion,
     deckQuestionsOrder,
     deckQuestionsWrongBook,
+    deckQuestionsDeckMastered,
   ];
 }
 
@@ -16505,6 +16610,7 @@ typedef $$QuestionDecksTableCreateCompanionBuilder =
       Value<String> category,
       Value<int> lastPosition,
       Value<int> sortOrder,
+      Value<DateTime?> examDate,
       Value<int> rowid,
     });
 typedef $$QuestionDecksTableUpdateCompanionBuilder =
@@ -16517,6 +16623,7 @@ typedef $$QuestionDecksTableUpdateCompanionBuilder =
       Value<String> category,
       Value<int> lastPosition,
       Value<int> sortOrder,
+      Value<DateTime?> examDate,
       Value<int> rowid,
     });
 
@@ -16613,6 +16720,11 @@ class $$QuestionDecksTableFilterComposer
 
   ColumnFilters<int> get sortOrder => $composableBuilder(
     column: $table.sortOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get examDate => $composableBuilder(
+    column: $table.examDate,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -16715,6 +16827,11 @@ class $$QuestionDecksTableOrderingComposer
     column: $table.sortOrder,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<DateTime> get examDate => $composableBuilder(
+    column: $table.examDate,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$QuestionDecksTableAnnotationComposer
@@ -16751,6 +16868,9 @@ class $$QuestionDecksTableAnnotationComposer
 
   GeneratedColumn<int> get sortOrder =>
       $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get examDate =>
+      $composableBuilder(column: $table.examDate, builder: (column) => column);
 
   Expression<T> deckQuestionsRefs<T extends Object>(
     Expression<T> Function($$DeckQuestionsTableAnnotationComposer a) f,
@@ -16842,6 +16962,7 @@ class $$QuestionDecksTableTableManager
                 Value<String> category = const Value.absent(),
                 Value<int> lastPosition = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
+                Value<DateTime?> examDate = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => QuestionDecksCompanion(
                 id: id,
@@ -16852,6 +16973,7 @@ class $$QuestionDecksTableTableManager
                 category: category,
                 lastPosition: lastPosition,
                 sortOrder: sortOrder,
+                examDate: examDate,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -16864,6 +16986,7 @@ class $$QuestionDecksTableTableManager
                 Value<String> category = const Value.absent(),
                 Value<int> lastPosition = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
+                Value<DateTime?> examDate = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => QuestionDecksCompanion.insert(
                 id: id,
@@ -16874,6 +16997,7 @@ class $$QuestionDecksTableTableManager
                 category: category,
                 lastPosition: lastPosition,
                 sortOrder: sortOrder,
+                examDate: examDate,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -16973,6 +17097,7 @@ typedef $$DeckQuestionsTableCreateCompanionBuilder =
       Value<String> sectionTitle,
       Value<String?> figureImagePath,
       Value<bool> isFavorite,
+      Value<bool> isMastered,
       Value<int> attemptCount,
       Value<int> correctCount,
       Value<int> wrongCount,
@@ -17000,6 +17125,7 @@ typedef $$DeckQuestionsTableUpdateCompanionBuilder =
       Value<String> sectionTitle,
       Value<String?> figureImagePath,
       Value<bool> isFavorite,
+      Value<bool> isMastered,
       Value<int> attemptCount,
       Value<int> correctCount,
       Value<int> wrongCount,
@@ -17109,6 +17235,11 @@ class $$DeckQuestionsTableFilterComposer
 
   ColumnFilters<bool> get isFavorite => $composableBuilder(
     column: $table.isFavorite,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isMastered => $composableBuilder(
+    column: $table.isMastered,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -17255,6 +17386,11 @@ class $$DeckQuestionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get isMastered => $composableBuilder(
+    column: $table.isMastered,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get attemptCount => $composableBuilder(
     column: $table.attemptCount,
     builder: (column) => ColumnOrderings(column),
@@ -17384,6 +17520,11 @@ class $$DeckQuestionsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<bool> get isMastered => $composableBuilder(
+    column: $table.isMastered,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<int> get attemptCount => $composableBuilder(
     column: $table.attemptCount,
     builder: (column) => column,
@@ -17495,6 +17636,7 @@ class $$DeckQuestionsTableTableManager
                 Value<String> sectionTitle = const Value.absent(),
                 Value<String?> figureImagePath = const Value.absent(),
                 Value<bool> isFavorite = const Value.absent(),
+                Value<bool> isMastered = const Value.absent(),
                 Value<int> attemptCount = const Value.absent(),
                 Value<int> correctCount = const Value.absent(),
                 Value<int> wrongCount = const Value.absent(),
@@ -17520,6 +17662,7 @@ class $$DeckQuestionsTableTableManager
                 sectionTitle: sectionTitle,
                 figureImagePath: figureImagePath,
                 isFavorite: isFavorite,
+                isMastered: isMastered,
                 attemptCount: attemptCount,
                 correctCount: correctCount,
                 wrongCount: wrongCount,
@@ -17547,6 +17690,7 @@ class $$DeckQuestionsTableTableManager
                 Value<String> sectionTitle = const Value.absent(),
                 Value<String?> figureImagePath = const Value.absent(),
                 Value<bool> isFavorite = const Value.absent(),
+                Value<bool> isMastered = const Value.absent(),
                 Value<int> attemptCount = const Value.absent(),
                 Value<int> correctCount = const Value.absent(),
                 Value<int> wrongCount = const Value.absent(),
@@ -17572,6 +17716,7 @@ class $$DeckQuestionsTableTableManager
                 sectionTitle: sectionTitle,
                 figureImagePath: figureImagePath,
                 isFavorite: isFavorite,
+                isMastered: isMastered,
                 attemptCount: attemptCount,
                 correctCount: correctCount,
                 wrongCount: wrongCount,

@@ -134,9 +134,14 @@ String brushError(Object error, String fallback) => switch (error) {
 };
 
 class BrushApiKeyNotice extends StatefulWidget {
-  const BrushApiKeyNotice({this.scrollIntoView = false, super.key});
+  const BrushApiKeyNotice({
+    this.scrollIntoView = false,
+    this.onOpenSettings,
+    super.key,
+  });
 
   final bool scrollIntoView;
+  final VoidCallback? onOpenSettings;
 
   @override
   State<BrushApiKeyNotice> createState() => _BrushApiKeyNoticeState();
@@ -173,7 +178,8 @@ class _BrushApiKeyNoticeState extends State<BrushApiKeyNotice> {
           children: [
             const Text('请先配置自己的 API Key，再使用这项 AI 功能。'),
             TextButton(
-              onPressed: () => context.push('/settings'),
+              onPressed:
+                  widget.onOpenSettings ?? () => context.push('/settings'),
               child: const Text('去填写 API Key'),
             ),
           ],

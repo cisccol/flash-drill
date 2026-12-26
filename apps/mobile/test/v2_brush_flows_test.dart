@@ -1,7 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:smart_mistake_book/app/app_theme.dart';
 import 'package:smart_mistake_book/core/import/exam_paper_parser.dart';
 import 'package:smart_mistake_book/core/network/ai_provider_presets.dart';
+import 'package:smart_mistake_book/core/storage/study_prefs.dart';
+import 'package:smart_mistake_book/core/widgets/safe_math_markdown.dart';
 import 'package:smart_mistake_book/features/brush/brush_models.dart';
 import 'package:smart_mistake_book/features/brush/brush_session_page.dart';
 import 'package:smart_mistake_book/features/brush/scratchpad_overlay.dart';
@@ -503,6 +506,354 @@ void main() {
       await app.text('下一题');
       expect(find.text('1001 / 1001'), findsOneWidget);
       expect(find.text('完成本轮'), findsOneWidget);
+    },
+  );
+  brushWidgetTest(
+    'correct single choice advances after 280 ms with no explanation flash',
+    (app, tester) async {
+      await app.launch();
+      await app.text('开始刷题');
+      await tester.tap(option('C'));
+      await tester.pump(const Duration(milliseconds: 279));
+      expect(find.text('1 / 16'), findsOneWidget);
+      expect(find.text('答案与解析'), findsNothing);
+      expect(
+        find.byIcon(Icons.check_circle_outline_rounded).hitTestable(),
+        findsOneWidget,
+      );
+      await tester.pump(const Duration(milliseconds: 1));
+      await tester.pump(const Duration(milliseconds: 221));
+      await tester.pumpAndSettle();
+      expect(find.text('2 / 16'), findsOneWidget);
+      expect(find.text('答案与解析'), findsNothing);
+      await app.text('上一题');
+      expect(find.text('查看解析'), findsOneWidget);
+      expect(find.text('答案与解析'), findsNothing);
+      await tester.ensureVisible(find.text('查看解析'));
+      await app.text('查看解析');
+      expect(find.text('答案与解析'), findsOneWidget);
+    },
+  );
+
+  brushWidgetTest(
+    'reveals correct answers when requested and keeps a fast correct last answer collapsed',
+    (app, tester) async {
+      await app.prefs.save(const StudyPrefs(autoAdvanceOnCorrect: false));
+      await app.repo.createDeckWithQuestions(
+        title: '解析显示',
+        questions: const [
+          ParsedExamQuestion(stem: '单选', options: ['甲', '乙'], answer: 'A'),
+          ParsedExamQuestion(
+            questionType: 'multi_choice',
+            stem: '多选',
+            options: ['甲', '乙', '丙'],
+            answer: 'A,C',
+          ),
+          ParsedExamQuestion(questionType: 'judge', stem: '判断', answer: 'true'),
+        ],
+      );
+      await app.launch();
+      await app.text('开始刷题');
+      await app.tap(option('A'));
+      expect(find.text('1 / 3'), findsOneWidget);
+      expect(find.text('答案与解析'), findsOneWidget);
+
+      await app.tap(find.byTooltip('刷题设置'));
+      await app.text('答对自动下一题');
+      await tester.tapAt(const Offset(10, 120));
+      await tester.pumpAndSettle();
+      await app.text('下一题');
+      await app.tap(option('A'));
+      await app.tap(option('C'));
+      await app.text('确认提交');
+      await tester.pump(const Duration(milliseconds: 520));
+      expect(find.text('2 / 3'), findsOneWidget);
+      expect(find.text('答案与解析'), findsOneWidget);
+
+      await app.text('下一题');
+      await app.tap(option('true'));
+      expect(find.text('3 / 3'), findsOneWidget);
+      expect(find.text('答案与解析'), findsNothing);
+      await app.text('查看解析');
+      expect(find.text('答案与解析'), findsOneWidget);
+    },
+  );
+
+  brushWidgetTest(
+    '标熟 removes a middle question from practice and retains it for exams',
+    (app, tester) async {
+      final deck = await app.repo.createDeckWithQuestions(
+        title: '标熟验证题库',
+        questions: const [
+          ParsedExamQuestion(stem: '保留的单选', options: ['甲', '乙'], answer: 'A'),
+          ParsedExamQuestion(stem: '标熟的单选', options: ['甲', '乙'], answer: 'A'),
+          ParsedExamQuestion(
+            questionType: 'judge',
+            stem: '判断题一',
+            answer: 'true',
+          ),
+          ParsedExamQuestion(
+            questionType: 'judge',
+            stem: '判断题二',
+            answer: 'false',
+          ),
+        ],
+      );
+      final questions = await app.repo.listDeckQuestions(deck.id);
+      await app.launch();
+      expect(find.text('待刷 4 题'), findsOneWidget);
+      await app.text('开始刷题');
+      await app.text('下一题');
+      expect(find.text('2 / 4'), findsOneWidget);
+
+      await tester.tap(find.text('标熟'));
+      await tester.pump();
+      expect(find.text('2 / 3'), findsOneWidget);
+      expect(pageCount(tester), 3);
+      expect(find.text('判断题一'), findsOneWidget);
+      expect(find.text('已标熟，后续刷题不再出现（模拟考仍保留）'), findsOneWidget);
+      await tester.pumpAndSettle();
+
+      await app.tap(find.byType(BackButton));
+      expect(find.text('待刷 3 题'), findsOneWidget);
+      expect(find.text('已标熟 1 题'), findsOneWidget);
+      await app.text('顺序刷题');
+      expect(pageCount(tester), 3);
+      await app.text('下一题');
+      expect(find.text('判断题一'), findsOneWidget);
+      await app.tap(find.byType(BackButton));
+
+      await app.text('单选题 1');
+      expect(pageCount(tester), 1);
+      expect(find.text('保留的单选'), findsOneWidget);
+      await app.tap(find.byType(BackButton));
+
+      await app.text('模拟考试');
+      expect(find.text('全部 4 题'), findsOneWidget);
+      await app.text('开始考试');
+      expect(pageCount(tester), 4);
+      expect(find.text('标熟'), findsNothing);
+      await app.tap(find.byType(BackButton));
+      await app.text('退出考试');
+
+      await app.tap(app.tab('题库'));
+      await app.text('标熟验证题库');
+      expect(find.text('已标熟'), findsOneWidget);
+      await app.text('取消标熟');
+      expect(find.text('已标熟'), findsNothing);
+      expect(
+        (await app.repo.listDeckQuestions(
+          deck.id,
+          excludeMastered: true,
+        )).map((q) => q.id),
+        questions.map((q) => q.id),
+      );
+    },
+  );
+
+  brushWidgetTest(
+    'marking the last page clamps the position and mastering all keeps mock exam enabled',
+    (app, tester) async {
+      await app.repo.createDeckWithQuestions(
+        title: '两题',
+        questions: _writtenQuestions,
+      );
+      await app.launch();
+      await app.text('开始刷题');
+      await app.text('下一题');
+      await app.text('标熟');
+      expect(find.text('1 / 1'), findsOneWidget);
+      expect(find.text('水的化学式是____'), findsOneWidget);
+      await app.text('标熟');
+      expect(find.text('本组题目已全部标熟！'), findsOneWidget);
+      await app.text('返回');
+      expect(find.text('全部 2 题已标熟！'), findsOneWidget);
+      expect(
+        tester
+            .widget<InkWell>(
+              find
+                  .ancestor(
+                    of: find.text('顺序刷题'),
+                    matching: find.byType(InkWell),
+                  )
+                  .first,
+            )
+            .onTap,
+        isNull,
+      );
+      await app.text('模拟考试');
+      expect(find.text('全部 2 题'), findsOneWidget);
+    },
+  );
+
+  brushWidgetTest(
+    'sets a future exam date, displays a countdown, and clears it from Home',
+    (app, tester) async {
+      await app.launch();
+      final deck = (await app.repo.listDecksWithStats()).single.deck;
+      await app.text('设考试日');
+      final dialog = find.byType(DatePickerDialog);
+      expect(dialog, findsOneWidget);
+      final localizations = MaterialLocalizations.of(tester.element(dialog));
+      await app.tap(find.byTooltip(localizations.inputDateModeButtonLabel));
+      final today = DateTime.now();
+      final future = DateTime(today.year, today.month, today.day + 3);
+      await tester.enterText(
+        find.byType(TextFormField),
+        localizations.formatCompactDate(future),
+      );
+      await app.text(localizations.okButtonLabel);
+      expect(find.text('距考试 3 天'), findsOneWidget);
+      expect(
+        (await app.repo.getDeck(deck.id))!.examDate?.toUtc(),
+        DateTime.utc(future.year, future.month, future.day),
+      );
+      await app.tap(app.tab('题库'));
+      await app.tap(find.byTooltip('题库操作'));
+      await app.text('设置考试日期');
+      expect(find.text('更改日期'), findsOneWidget);
+      await tester.tapAt(const Offset(10, 120));
+      await tester.pumpAndSettle();
+      await app.tap(app.tab('刷题'));
+      await app.text('距考试 3 天');
+      await app.text('清除日期');
+      expect(find.text('设考试日'), findsOneWidget);
+      expect((await app.repo.getDeck(deck.id))!.examDate, isNull);
+      await app.repo.setDeckExamDate(deck.id, today);
+      await tester.pumpAndSettle();
+      expect(find.text('今天考试'), findsOneWidget);
+      await app.repo.setDeckExamDate(
+        deck.id,
+        DateTime(today.year, today.month, today.day - 2),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('已过 2 天'), findsOneWidget);
+    },
+  );
+
+  brushWidgetTest(
+    'switches all four designer themes in Me and in the practice tune sheet',
+    (app, tester) async {
+      await app.launch();
+      await app.tap(app.tab('我的'));
+      const skins = [
+        ('温润纸感', ReadingSkin.paper, Color(0xfff5efe4)),
+        ('静谧暗夜', ReadingSkin.midnight, Color(0xff0e1117)),
+        ('森系薄荷', ReadingSkin.mint, Color(0xfff1f7f5)),
+        ('清透苹果白', ReadingSkin.apple, Color(0xfff4f6fa)),
+      ];
+      for (final (label, skin, canvas) in skins) {
+        await tester.ensureVisible(find.text(label));
+        await app.text(label);
+        final theme = Theme.of(tester.element(find.byType(NavigationBar)));
+        expect(theme.scaffoldBackgroundColor, canvas);
+        expect(
+          theme.brightness,
+          skin == ReadingSkin.midnight ? Brightness.dark : Brightness.light,
+        );
+        expect((await app.prefs.load()).readingSkin, skin);
+      }
+      await app.tap(app.tab('刷题'));
+      await app.text('开始刷题');
+      await app.tap(find.byTooltip('刷题设置'));
+      await app.text('森系薄荷');
+      final actual = Theme.of(tester.element(find.byType(PageView)));
+      expect(actual.scaffoldBackgroundColor, const Color(0xfff1f7f5));
+      expect(actual.extension<BrushColors>()!.heroAction, Colors.white);
+    },
+  );
+
+  brushWidgetTest(
+    'global search surfaces Markdown answers across decks and clears back to the list',
+    (app, tester) async {
+      await app.repo.createDeckWithQuestions(
+        title: '化学题库',
+        questions: const [
+          ParsedExamQuestion(
+            questionType: 'short_answer',
+            stem: '解释化学反应',
+            answer: '催化剂',
+            analysis: 'Common 检索标记来自解析。',
+          ),
+        ],
+      );
+      await app.repo.createDeckWithQuestions(
+        title: '数学题库',
+        questions: const [
+          ParsedExamQuestion(
+            questionType: 'short_answer',
+            stem: r'Common 函数 $x^2$',
+            answer: '二次函数',
+            analysis: '指数为二。',
+          ),
+        ],
+      );
+      await app.launch();
+      await app.tap(app.tab('题库'));
+      final field = find.byType(TextField);
+      await tester.enterText(field, '查无此结果');
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.enterText(field, 'cOmMoN');
+      await tester.pumpAndSettle();
+      expect(find.text('化学题库'), findsOneWidget);
+      expect(find.text('数学题库'), findsOneWidget);
+      final markdown = tester
+          .widgetList<SafeMathMarkdown>(find.byType(SafeMathMarkdown))
+          .map((widget) => widget.data);
+      expect(
+        markdown,
+        containsAll([
+          '解释化学反应',
+          r'Common 函数 $x^2$',
+          '**正确答案：** 催化剂',
+          '**正确答案：** 二次函数',
+          '指数为二。',
+        ]),
+      );
+      await app.text('数学题库');
+      expect(find.textContaining('Common 函数'), findsOneWidget);
+      await app.tap(find.byType(BackButton));
+      await app.tap(find.byTooltip('清除搜索'));
+      expect(find.text('化学题库'), findsOneWidget);
+      expect(find.byType(SafeMathMarkdown), findsNothing);
+    },
+  );
+
+  brushWidgetTest(
+    'wrong book and exam diagnosis link to BYOK settings with no API key',
+    (app, tester) async {
+      final deck = await app.repo.createDeckWithQuestions(
+        title: '诊断题库',
+        questions: const [
+          ParsedExamQuestion(stem: '选甲', options: ['甲', '乙'], answer: 'A'),
+        ],
+      );
+      final question = (await app.repo.listDeckQuestions(deck.id)).single;
+      await app.repo.recordAnswer(
+        questionId: question.id,
+        userAnswer: 'B',
+        isCorrect: false,
+      );
+      await app.launch();
+
+      await app.text('错题本');
+      await app.text('AI 考情复盘');
+      expect(find.text('去填写 API Key'), findsOneWidget);
+      await app.text('去填写 API Key');
+      expect(find.byType(SettingsPage), findsOneWidget);
+      await app.tap(find.byType(BackButton));
+      await app.tap(find.byType(BackButton));
+
+      await app.text('模拟考试');
+      await app.text('开始考试');
+      await app.tap(option('B'));
+      await app.text('交卷');
+      expect(find.text('答对 0 / 1 题'), findsOneWidget);
+      await app.text('AI 考情复盘');
+      expect(find.text('去填写 API Key'), findsOneWidget);
+      await app.text('去填写 API Key');
+      expect(find.byType(SettingsPage), findsOneWidget);
+      expect(app.settings.clientRequests, 0);
     },
   );
 }

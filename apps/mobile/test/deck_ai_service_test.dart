@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smart_mistake_book/core/database/app_database.dart';
 import 'package:smart_mistake_book/core/network/deck_ai_service.dart';
@@ -85,6 +86,7 @@ final _question = DeckQuestion(
   analysis: '相加得 5。',
   sectionTitle: '单选题',
   isFavorite: false,
+  isMastered: false,
   attemptCount: 0,
   correctCount: 0,
   wrongCount: 0,
@@ -105,10 +107,65 @@ void main() {
       await expectLater(service.extractQuestionsWithAi(rawText: '题目'), error);
       await expectLater(service.explainQuestion(question: _question), error);
       await expectLater(
+        service.diagnoseWeaknesses(wrongQuestions: [_question]),
+        error,
+      );
+      await expectLater(
         service.generateSimilarQuestions(question: _question),
         error,
       );
     }
+  });
+
+  test('diagnoses up to 15 wrong questions using BYOK Markdown', () async {
+    const markdown =
+        '## 关键失分点\n\n1. 先核对符号\n\n'
+        '## 考前避坑建议\n\n'
+        r'用 $2+3=5$ 检查进位。';
+    var calls = 0;
+    final service = DeckAiService(
+      resolveClient: () => _client((request) {
+        calls++;
+        expect(_payload(request)['model'], 'test-text');
+        expect(_message(request, 0)['content'], contains('最关键的 3 条'));
+        final user = jsonDecode(_message(request, 1)['content']! as String);
+        expect(user['context_title'], '期末模拟');
+        final questions = user['wrong_questions'] as List;
+        expect(questions, hasLength(15));
+        expect(questions.first, {
+          'question_type': 'single_choice',
+          'stem': '求 2 + 3 的值。',
+          'options': ['4', '5', '6', '7'],
+          'answer': 'B',
+          'last_user_answer': 'C',
+          'wrong_count': 3,
+        });
+        return markdown;
+      }),
+    );
+    await expectLater(
+      service.diagnoseWeaknesses(wrongQuestions: []),
+      throwsA(
+        isA<FormatException>().having(
+          (error) => error.message,
+          'message',
+          '暂无错题可复盘。',
+        ),
+      ),
+    );
+    expect(calls, 0);
+    final wrong = _question.copyWith(
+      lastUserAnswer: const Value('C'),
+      wrongCount: 3,
+    );
+    expect(
+      await service.diagnoseWeaknesses(
+        wrongQuestions: List.filled(17, wrong),
+        contextTitle: '期末模拟',
+      ),
+      markdown,
+    );
+    expect(calls, 1);
   });
 
   test(

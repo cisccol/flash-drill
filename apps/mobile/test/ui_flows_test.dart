@@ -53,7 +53,7 @@ void main() {
 
     await app.tap(find.byTooltip('题库操作'));
     await app.text('重命名');
-    await tester.enterText(find.byType(TextField), '函数复习');
+    await tester.enterText(find.widgetWithText(TextField, '题库名称'), '函数复习');
     await app.text('保存');
     await app.text('函数复习');
     await app.text('添加一题');
@@ -89,14 +89,14 @@ void main() {
     (app, tester) async {
       await app.launch();
       await app.tap(app.tab('我的'));
-      await tester.ensureVisible(find.text('暖纸'));
-      await app.text('暖纸');
+      await tester.ensureVisible(find.text('温润纸感'));
+      await app.text('温润纸感');
       final warm = Theme.of(tester.element(find.byType(NavigationBar)));
-      expect(warm.scaffoldBackgroundColor, const Color(0xfff5f0e6));
-      await app.text('暗夜');
+      expect(warm.scaffoldBackgroundColor, const Color(0xfff5efe4));
+      await app.text('静谧暗夜');
       final dark = Theme.of(tester.element(find.byType(NavigationBar)));
       expect(dark.brightness, Brightness.dark);
-      expect(dark.scaffoldBackgroundColor, const Color(0xff11151d));
+      expect(dark.scaffoldBackgroundColor, const Color(0xff0e1117));
 
       await app.tap(app.tab('刷题'));
       await app.text('开始刷题');

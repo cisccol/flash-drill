@@ -6,9 +6,11 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_providers.dart';
+import '../../app/app_theme.dart';
 import '../../core/database/app_database.dart';
 import '../brush/brush_models.dart';
 import '../brush/brush_ui.dart';
+import 'deck_actions.dart';
 import 'question_editor.dart';
 
 final _deckQuestionsProvider = StreamProvider.autoDispose
@@ -60,6 +62,16 @@ class _DeckDetailPageState extends ConsumerState<DeckDetailPage> {
     }
   }
 
+  Future<void> _unmaster(DeckQuestion question) async {
+    try {
+      await ref
+          .read(deckRepositoryProvider)
+          .setQuestionMastered(question.id, false);
+    } catch (_) {
+      if (mounted) brushMessage(context, '取消标熟失败，请重试。');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final deckId = widget.deckId;
@@ -74,6 +86,16 @@ class _DeckDetailPageState extends ConsumerState<DeckDetailPage> {
     final selectedFilter = filters
         .where((filter) => filter.code == _questionType)
         .firstOrNull;
+    final activeTypeCounts = deck?.activeTypeCounts ?? const <String, int>{};
+    final activeCount = switch (selectedFilter?.code) {
+      null => deck?.activeTotalCount ?? 0,
+      'choice' =>
+        (activeTypeCounts['single_choice'] ?? 0) +
+            (activeTypeCounts['multi_choice'] ?? 0),
+      final type => activeTypeCounts[type] ?? 0,
+    };
+    final examDate = deck?.deck.examDate;
+    final brush = BrushColors.of(context);
     return Scaffold(
       appBar: AppBar(
         title: Text(
@@ -82,6 +104,19 @@ class _DeckDetailPageState extends ConsumerState<DeckDetailPage> {
           overflow: TextOverflow.ellipsis,
         ),
         actions: [
+          if (deck != null)
+            IconButton(
+              tooltip: examDate == null
+                  ? '设置考试日期'
+                  : deckExamCountdown(examDate),
+              color: examDate == null ? null : brush.countdownInk,
+              icon: const Icon(Icons.event_outlined),
+              onPressed: () => editDeckExamDate(
+                context,
+                ref.read(deckRepositoryProvider),
+                deck.deck,
+              ),
+            ),
           IconButton(
             tooltip: '导入更多题目',
             onPressed: deck == null
@@ -125,7 +160,7 @@ class _DeckDetailPageState extends ConsumerState<DeckDetailPage> {
                         const SizedBox(width: 8),
                         Expanded(
                           child: FilledButton(
-                            onPressed: deck.totalCount == 0
+                            onPressed: activeCount == 0
                                 ? null
                                 : () => context.push(
                                     BrushMode.sequential.location(
@@ -137,7 +172,7 @@ class _DeckDetailPageState extends ConsumerState<DeckDetailPage> {
                             child: Text(
                               selectedFilter == null
                                   ? '开始刷这套题'
-                                  : '刷${selectedFilter.label} (${selectedFilter.count})',
+                                  : '刷${selectedFilter.label} ($activeCount)',
                             ),
                           ),
                         ),
@@ -220,12 +255,39 @@ class _DeckDetailPageState extends ConsumerState<DeckDetailPage> {
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
                                   ),
-                                  subtitle: Text(
-                                    brushTypeLabel(item.questionType),
+                                  subtitle: Wrap(
+                                    spacing: 8,
+                                    crossAxisAlignment:
+                                        WrapCrossAlignment.center,
+                                    children: [
+                                      Text(brushTypeLabel(item.questionType)),
+                                      if (item.isMastered)
+                                        DecoratedBox(
+                                          decoration: BoxDecoration(
+                                            color: brush.correctBg,
+                                            border: Border.all(
+                                              color: brush.correctBorder,
+                                            ),
+                                            borderRadius: BorderRadius.circular(
+                                              10,
+                                            ),
+                                          ),
+                                          child: const Padding(
+                                            padding: EdgeInsets.symmetric(
+                                              horizontal: 7,
+                                              vertical: 2,
+                                            ),
+                                            child: Text('已标熟'),
+                                          ),
+                                        ),
+                                    ],
                                   ),
-                                  trailing: const Icon(
-                                    Icons.chevron_right_rounded,
-                                  ),
+                                  trailing: item.isMastered
+                                      ? TextButton(
+                                          onPressed: () => _unmaster(item),
+                                          child: const Text('取消标熟'),
+                                        )
+                                      : const Icon(Icons.chevron_right_rounded),
                                   onTap: () => _edit(item),
                                 ),
                               );

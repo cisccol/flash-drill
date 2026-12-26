@@ -181,12 +181,20 @@ class QuestionDecks extends Table with EntityColumns {
   TextColumn get category => text().withDefault(const Constant('默认题库'))();
   IntColumn get lastPosition => integer().withDefault(const Constant(0))();
   IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+
+  // UTC midnight encodes the selected calendar date across time zones.
+  @JsonKey('exam_date')
+  DateTimeColumn get examDate => dateTime().nullable()();
 }
 
 @TableIndex(name: 'deck_questions_order', columns: {#deckId, #orderIndex})
 @TableIndex(
   name: 'deck_questions_wrong_book',
   columns: {#inWrongBook, #deletedAt},
+)
+@TableIndex(
+  name: 'deck_questions_deck_mastered',
+  columns: {#deckId, #isMastered, #deletedAt},
 )
 class DeckQuestions extends Table with EntityColumns {
   TextColumn get deckId => text().references(QuestionDecks, #id)();
@@ -200,6 +208,8 @@ class DeckQuestions extends Table with EntityColumns {
   TextColumn get sectionTitle => text().withDefault(const Constant(''))();
   TextColumn get figureImagePath => text().nullable()();
   BoolColumn get isFavorite => boolean().withDefault(const Constant(false))();
+  @JsonKey('is_mastered')
+  BoolColumn get isMastered => boolean().withDefault(const Constant(false))();
   IntColumn get attemptCount => integer().withDefault(const Constant(0))();
   IntColumn get correctCount => integer().withDefault(const Constant(0))();
   IntColumn get wrongCount => integer().withDefault(const Constant(0))();

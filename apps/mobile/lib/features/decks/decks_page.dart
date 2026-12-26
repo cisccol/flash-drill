@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_providers.dart';
+import '../../app/app_theme.dart';
 import '../../core/database/deck_repository.dart';
+import '../../core/widgets/safe_math_markdown.dart';
 import '../brush/brush_models.dart';
 import '../brush/brush_ui.dart';
 import 'deck_actions.dart';
@@ -11,6 +15,7 @@ import 'deck_actions.dart';
 enum _DeckAction {
   setCurrent('设为当前题库'),
   rename('重命名'),
+  examDate('设置考试日期'),
   reset('重置进度'),
   export('导出可打印试卷'),
   delete('删除题库');
@@ -28,6 +33,40 @@ class DecksPage extends ConsumerStatefulWidget {
 
 class _DecksPageState extends ConsumerState<DecksPage> {
   String? _category;
+  final _searchController = TextEditingController();
+  String _query = '';
+  Timer? _searchDebounce;
+  AsyncValue<List<DeckQuestionSearchHit>> _matches = const AsyncLoading();
+
+  @override
+  void dispose() {
+    _searchDebounce?.cancel();
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _changeQuery(String value) {
+    final query = value.trim();
+    _searchDebounce?.cancel();
+    _searchDebounce = null;
+    setState(() {
+      _query = query;
+      _matches = const AsyncLoading();
+    });
+    if (query.isEmpty) return;
+
+    late final Timer timer;
+    timer = Timer(const Duration(milliseconds: 180), () async {
+      final repository = ref.read(deckRepositoryProvider);
+      final matches = await AsyncValue.guard(
+        () => repository.searchAllQuestions(query),
+      );
+      if (mounted && _searchDebounce == timer) {
+        setState(() => _matches = matches);
+      }
+    });
+    _searchDebounce = timer;
+  }
 
   Future<void> _act(_DeckAction action, DeckWithStats item) async {
     final deck = item.deck;
@@ -44,6 +83,8 @@ class _DecksPageState extends ConsumerState<DecksPage> {
             builder: (_) => _RenameDeckDialog(title: deck.title),
           );
           if (title != null) await repo.renameDeck(deck.id, title);
+        case _DeckAction.examDate:
+          await editDeckExamDate(context, repo, deck);
         case _DeckAction.reset:
           if (await confirmDeckAction(
             context,
@@ -93,79 +134,236 @@ class _DecksPageState extends ConsumerState<DecksPage> {
           ),
         ],
       ),
-      body: decks.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, _) => BrushEmpty(
-          icon: Icons.error_outline,
-          title: '暂时无法读取题库',
-          actions: [
-            TextButton(
-              onPressed: () => ref.invalidate(decksWithStatsProvider),
-              child: const Text('重试'),
+      body: BrushWidth(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 6, 20, 10),
+              child: TextField(
+                controller: _searchController,
+                onChanged: _changeQuery,
+                textInputAction: TextInputAction.search,
+                decoration: InputDecoration(
+                  hintText: '搜索全部题库（题干 / 答案 / 解析）',
+                  prefixIcon: const Icon(Icons.search_rounded),
+                  suffixIcon: _query.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: '清除搜索',
+                          onPressed: () {
+                            _searchController.clear();
+                            _changeQuery('');
+                          },
+                          icon: const Icon(Icons.close_rounded),
+                        ),
+                ),
+              ),
+            ),
+            Expanded(
+              child: _query.isNotEmpty
+                  ? _searchResults()
+                  : decks.when(
+                      loading: () =>
+                          const Center(child: CircularProgressIndicator()),
+                      error: (_, _) => BrushEmpty(
+                        icon: Icons.error_outline,
+                        title: '暂时无法读取题库',
+                        actions: [
+                          TextButton(
+                            onPressed: () =>
+                                ref.invalidate(decksWithStatsProvider),
+                            child: const Text('重试'),
+                          ),
+                        ],
+                      ),
+                      data: (items) => _deckList(items, preferredId),
+                    ),
             ),
           ],
         ),
-        data: (items) {
-          if (items.isEmpty) {
-            return const BrushEmpty(
-              icon: Icons.collections_bookmark_outlined,
-              title: '还没有题库',
-              message: '可以导入文件、粘贴文本或拍照识题。',
-            );
-          }
-          final activeId = activeDeck(items, preferredId)?.deck.id;
-          final categories =
-              items.map((item) => item.deck.category).toSet().toList()..sort();
-          final selected =
-              categories.length > 1 && categories.contains(_category)
-              ? _category
-              : null;
-          final filtered = selected == null
-              ? items
-              : items.where((item) => item.deck.category == selected).toList();
-          return BrushWidth(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+      ),
+    );
+  }
+
+  Widget _deckList(List<DeckWithStats> items, String? preferredId) {
+    if (items.isEmpty) {
+      return const BrushEmpty(
+        icon: Icons.collections_bookmark_outlined,
+        title: '还没有题库',
+        message: '可以导入文件、粘贴文本或拍照识题。',
+      );
+    }
+    final activeId = activeDeck(items, preferredId)?.deck.id;
+    final categories = items.map((item) => item.deck.category).toSet().toList()
+      ..sort();
+    final selected = categories.length > 1 && categories.contains(_category)
+        ? _category
+        : null;
+    final filtered = selected == null
+        ? items
+        : items.where((item) => item.deck.category == selected).toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (categories.length > 1)
+          SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+            scrollDirection: Axis.horizontal,
+            child: Row(
               children: [
-                if (categories.length > 1)
-                  SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        for (final category in <String?>[null, ...categories])
-                          Padding(
-                            padding: const EdgeInsets.only(right: 8),
-                            child: ChoiceChip(
-                              label: Text(category ?? '全部分组'),
-                              selected: category == selected,
-                              onSelected: (_) =>
-                                  setState(() => _category = category),
-                            ),
-                          ),
-                      ],
+                for (final category in <String?>[null, ...categories])
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ChoiceChip(
+                      label: Text(category ?? '全部分组'),
+                      selected: category == selected,
+                      onSelected: (_) => setState(() => _category = category),
                     ),
                   ),
-                Expanded(
-                  child: ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(20, 10, 20, 26),
-                    itemCount: filtered.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 10),
-                    itemBuilder: (_, index) {
-                      final item = filtered[index];
-                      return _DeckTile(
-                        key: ValueKey(item.deck.id),
-                        item: item,
-                        current: item.deck.id == activeId,
-                        onAction: (action) => _act(action, item),
-                      );
-                    },
-                  ),
-                ),
               ],
             ),
+          ),
+        Expanded(
+          child: ListView.separated(
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 26),
+            itemCount: filtered.length,
+            separatorBuilder: (_, _) => const SizedBox(height: 10),
+            itemBuilder: (_, index) {
+              final item = filtered[index];
+              return _DeckTile(
+                key: ValueKey(item.deck.id),
+                item: item,
+                current: item.deck.id == activeId,
+                onAction: (action) => _act(action, item),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _searchResults() => _matches.when(
+    loading: () => const Center(child: CircularProgressIndicator()),
+    error: (_, _) => BrushEmpty(
+      icon: Icons.error_outline,
+      title: '暂时无法搜索题库',
+      actions: [
+        TextButton(
+          onPressed: () => _changeQuery(_query),
+          child: const Text('重试'),
+        ),
+      ],
+    ),
+    data: (hits) {
+      if (hits.isEmpty) {
+        return const BrushEmpty(icon: Icons.search_rounded, title: '未找到匹配的题目');
+      }
+      return ListView.separated(
+        padding: const EdgeInsets.fromLTRB(20, 2, 20, 26),
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        itemCount: hits.length,
+        separatorBuilder: (_, _) => const SizedBox(height: 10),
+        itemBuilder: (_, index) {
+          final hit = hits[index];
+          return _QuestionSearchTile(
+            hit: hit,
+            onOpen: () async {
+              FocusManager.instance.primaryFocus?.unfocus();
+              await context.push('/decks/${Uri.encodeComponent(hit.deckId)}');
+              if (mounted && _query.isNotEmpty) _changeQuery(_query);
+            },
           );
         },
+      );
+    },
+  );
+}
+
+class _QuestionSearchTile extends StatelessWidget {
+  const _QuestionSearchTile({required this.hit, required this.onOpen});
+
+  final DeckQuestionSearchHit hit;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final brush = BrushColors.of(context);
+    final question = hit.question;
+    final analysis = question.analysis.trim();
+    final preview = analysis.runes.take(121).toList();
+    final snippet = preview.length > 120
+        ? '${String.fromCharCodes(preview.take(120))}…'
+        : analysis;
+    return Card(
+      child: InkWell(
+        onTap: onOpen,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Flexible(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: colors.primaryContainer,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 4,
+                        ),
+                        child: Text(
+                          hit.deckTitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            color: colors.onPrimaryContainer,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    brushTypeLabel(question.questionType),
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              SafeMathMarkdown(question.stem),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: brush.correctBg,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(10, 8, 10, 2),
+                  child: SafeMathMarkdown(
+                    '**正确答案：** ${displayBrushAnswer(question.questionType, question.answer)}',
+                  ),
+                ),
+              ),
+              if (snippet.isNotEmpty) ...[
+                const SizedBox(height: 7),
+                DefaultTextStyle.merge(
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
+                  child: SafeMathMarkdown(snippet),
+                ),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -232,7 +430,7 @@ class _DeckTile extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               FilledButton.tonal(
-                onPressed: item.totalCount == 0
+                onPressed: item.activeTotalCount == 0
                     ? null
                     : () => context.push(
                         BrushMode.sequential.location(

@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/app_providers.dart';
 import '../../app/app_theme.dart';
 import '../../core/database/deck_repository.dart';
+import '../decks/deck_actions.dart';
 import 'brush_models.dart';
 import 'brush_ui.dart';
 
@@ -154,42 +155,80 @@ class _BrushHomePageState extends ConsumerState<BrushHomePage> {
             }
 
             final id = item.deck.id;
-            final enabled = item.totalCount > 0;
+            final enabled = item.activeTotalCount > 0;
+            final examDate = item.deck.examDate;
+            final theme = Theme.of(context);
+            final brush = BrushColors.of(context);
             return BrushWidth(
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
                 children: [
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: OutlinedButton(
-                      onPressed: () => _chooseDeck(items, id),
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        backgroundColor: Theme.of(context).colorScheme.surface,
+                  Row(
+                    children: [
+                      Flexible(
+                        child: OutlinedButton(
+                          onPressed: () => _chooseDeck(items, id),
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            backgroundColor: Theme.of(context)
+                                .colorScheme
+                                .surface,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.collections_bookmark_outlined,
+                                size: 17,
+                              ),
+                              const SizedBox(width: 8),
+                              Flexible(
+                                child: Text(
+                                  item.deck.title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              const Icon(
+                                Icons.keyboard_arrow_down_rounded,
+                                size: 20,
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(
-                            Icons.collections_bookmark_outlined,
-                            size: 17,
+                      const SizedBox(width: 8),
+                      OutlinedButton.icon(
+                        onPressed: () => editDeckExamDate(
+                          context,
+                          ref.read(deckRepositoryProvider),
+                          item.deck,
+                        ),
+                        icon: const Icon(Icons.event_outlined, size: 16),
+                        label: Text(
+                          examDate == null
+                              ? '设考试日'
+                              : deckExamCountdown(examDate),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(0, 44),
+                          padding: const EdgeInsets.symmetric(horizontal: 11),
+                          shape: const StadiumBorder(),
+                          backgroundColor: examDate == null
+                              ? null
+                              : brush.countdownBg,
+                          foregroundColor: examDate == null
+                              ? theme.colorScheme.onSurfaceVariant
+                              : brush.countdownInk,
+                          side: BorderSide(
+                            color: examDate == null
+                                ? theme.colorScheme.outlineVariant
+                                : Colors.transparent,
                           ),
-                          const SizedBox(width: 8),
-                          Flexible(
-                            child: Text(
-                              item.deck.title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          const Icon(
-                            Icons.keyboard_arrow_down_rounded,
-                            size: 20,
-                          ),
-                        ],
+                        ),
                       ),
-                    ),
+                    ],
                   ),
                   const SizedBox(height: 18),
                   _ProgressCard(
@@ -239,12 +278,14 @@ class _BrushHomePageState extends ConsumerState<BrushHomePage> {
                         child: _ModeTile(
                           icon: Icons.timer_outlined,
                           label: '模拟考试',
-                          onTap: !enabled ? null : () => _openExam(item),
+                          onTap: item.totalCount == 0
+                              ? null
+                              : () => _openExam(item),
                         ),
                       ),
                     ],
                   ),
-                  if (item.hasMultipleQuestionTypes) ...[
+                  if (item.hasMultipleActiveTypes) ...[
                     const SizedBox(height: 16),
                     BrushCard(
                       padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
@@ -259,7 +300,7 @@ class _BrushHomePageState extends ConsumerState<BrushHomePage> {
                             spacing: 8,
                             children: [
                               for (final filter in deckTypeFilters(
-                                item.typeCounts,
+                                item.activeTypeCounts,
                               ))
                                 ActionChip(
                                   label: Text(
@@ -327,77 +368,110 @@ class _ProgressCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final answered = stats.answeredCount;
-    final total = stats.totalCount;
-    final ratio = total == 0 ? 0.0 : answered / total;
-    final accuracy = answered == 0
+    final brush = BrushColors.of(context);
+    final answered = stats.activeAnsweredCount;
+    final total = stats.activeTotalCount;
+    final allMastered = total == 0 && stats.totalCount > 0;
+    final ratio = allMastered
+        ? 1.0
+        : total == 0
+        ? 0.0
+        : answered / total;
+    final accuracy = stats.answeredCount == 0
         ? '--'
-        : '${(100 * stats.correctCount / answered).round()}%';
+        : '${(100 * stats.correctCount / stats.answeredCount).round()}%';
     final continuing = stats.deck.lastPosition > 0 || answered > 0;
-    return BrushCard(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              SizedBox.square(
-                dimension: 82,
-                child: Stack(
-                  alignment: Alignment.center,
-                  fit: StackFit.expand,
-                  children: [
-                    CircularProgressIndicator(
-                      value: ratio,
-                      color: colors.primary,
-                      backgroundColor: colors.primaryContainer,
-                      strokeCap: StrokeCap.round,
-                      strokeWidth: 6,
-                    ),
-                    Center(
-                      child: Text(
-                        '${(ratio * 100).round()}%',
-                        style: theme.textTheme.titleLarge?.copyWith(
-                          color: colors.primary,
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: brush.heroGradient,
+        border: Border.all(color: brush.heroBorder),
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                SizedBox.square(
+                  dimension: 78,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    fit: StackFit.expand,
+                    children: [
+                      CircularProgressIndicator(
+                        value: ratio,
+                        color: brush.heroAction,
+                        backgroundColor: brush.heroAction.withValues(
+                          alpha: 0.2,
+                        ),
+                        strokeCap: StrokeCap.round,
+                        strokeWidth: 6,
+                      ),
+                      Center(
+                        child: Text(
+                          '${(ratio * 100).round()}%',
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            color: brush.heroInk,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: 18),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(stats.deck.title, style: theme.textTheme.titleMedium),
-                    const SizedBox(height: 6),
-                    Text(
-                      '已刷 $answered / $total 题',
-                      style: theme.textTheme.bodyMedium,
+                const SizedBox(width: 18),
+                Expanded(
+                  child: DefaultTextStyle.merge(
+                    style: TextStyle(color: brush.heroMuted),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          allMastered
+                              ? '全部 ${stats.totalCount} 题已标熟！'
+                              : stats.deck.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            color: brush.heroInk,
+                          ),
+                        ),
+                        const SizedBox(height: 5),
+                        if (!allMastered) ...[
+                          Text(
+                            '待刷 $total 题',
+                            style: TextStyle(
+                              color: brush.heroInk,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          Text('已刷 $answered / $total 题'),
+                          if (stats.masteredCount > 0)
+                            Text('已标熟 ${stats.masteredCount} 题'),
+                        ],
+                        Text('正确率 $accuracy · 今日已刷 $today 题'),
+                      ],
                     ),
-                    Text(
-                      '正确率 $accuracy',
-                      style: TextStyle(color: colors.onSurfaceVariant),
-                    ),
-                    Text(
-                      '今日已刷 $today 题',
-                      style: TextStyle(color: colors.onSurfaceVariant),
-                    ),
-                  ],
+                  ),
                 ),
+              ],
+            ),
+            if (!allMastered) ...[
+              const SizedBox(height: 18),
+              FilledButton.icon(
+                onPressed: onStart,
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(0, 50),
+                  backgroundColor: brush.heroAction,
+                  foregroundColor: brush.onHeroAction,
+                ),
+                icon: const Icon(Icons.play_arrow_rounded, size: 21),
+                label: Text(continuing ? '继续刷题' : '开始刷题'),
               ),
             ],
-          ),
-          const SizedBox(height: 20),
-          FilledButton.icon(
-            onPressed: onStart,
-            style: FilledButton.styleFrom(minimumSize: const Size(0, 50)),
-            icon: const Icon(Icons.play_arrow_rounded, size: 21),
-            label: Text(continuing ? '继续刷题' : '开始刷题'),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

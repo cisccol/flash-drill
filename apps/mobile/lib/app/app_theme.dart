@@ -35,10 +35,20 @@ class MasteryColors extends ThemeExtension<MasteryColors> {
 @immutable
 class BrushColors extends ThemeExtension<BrushColors> {
   const BrushColors({
+    required this.heroGradient,
+    required this.heroBorder,
+    required this.heroInk,
+    required this.heroMuted,
+    required this.heroAction,
+    required this.onHeroAction,
+    required this.countdownBg,
+    required this.countdownInk,
     required this.correct,
     required this.correctBg,
+    required this.correctBorder,
     required this.wrong,
     required this.wrongBg,
+    required this.wrongBorder,
     required this.favorite,
     required this.selectedBg,
   });
@@ -46,26 +56,56 @@ class BrushColors extends ThemeExtension<BrushColors> {
   static BrushColors of(BuildContext context) =>
       Theme.of(context).extension<BrushColors>()!;
 
+  final LinearGradient heroGradient;
+  final Color heroBorder;
+  final Color heroInk;
+  final Color heroMuted;
+  final Color heroAction;
+  final Color onHeroAction;
+  final Color countdownBg;
+  final Color countdownInk;
   final Color correct;
   final Color correctBg;
+  final Color correctBorder;
   final Color wrong;
   final Color wrongBg;
+  final Color wrongBorder;
   final Color favorite;
   final Color selectedBg;
 
   @override
   BrushColors copyWith({
+    LinearGradient? heroGradient,
+    Color? heroBorder,
+    Color? heroInk,
+    Color? heroMuted,
+    Color? heroAction,
+    Color? onHeroAction,
+    Color? countdownBg,
+    Color? countdownInk,
     Color? correct,
     Color? correctBg,
+    Color? correctBorder,
     Color? wrong,
     Color? wrongBg,
+    Color? wrongBorder,
     Color? favorite,
     Color? selectedBg,
   }) => BrushColors(
+    heroGradient: heroGradient ?? this.heroGradient,
+    heroBorder: heroBorder ?? this.heroBorder,
+    heroInk: heroInk ?? this.heroInk,
+    heroMuted: heroMuted ?? this.heroMuted,
+    heroAction: heroAction ?? this.heroAction,
+    onHeroAction: onHeroAction ?? this.onHeroAction,
+    countdownBg: countdownBg ?? this.countdownBg,
+    countdownInk: countdownInk ?? this.countdownInk,
     correct: correct ?? this.correct,
     correctBg: correctBg ?? this.correctBg,
+    correctBorder: correctBorder ?? this.correctBorder,
     wrong: wrong ?? this.wrong,
     wrongBg: wrongBg ?? this.wrongBg,
+    wrongBorder: wrongBorder ?? this.wrongBorder,
     favorite: favorite ?? this.favorite,
     selectedBg: selectedBg ?? this.selectedBg,
   );
@@ -74,10 +114,20 @@ class BrushColors extends ThemeExtension<BrushColors> {
   BrushColors lerp(BrushColors? other, double t) {
     if (other == null) return this;
     return BrushColors(
+      heroGradient: LinearGradient.lerp(heroGradient, other.heroGradient, t)!,
+      heroBorder: Color.lerp(heroBorder, other.heroBorder, t)!,
+      heroInk: Color.lerp(heroInk, other.heroInk, t)!,
+      heroMuted: Color.lerp(heroMuted, other.heroMuted, t)!,
+      heroAction: Color.lerp(heroAction, other.heroAction, t)!,
+      onHeroAction: Color.lerp(onHeroAction, other.onHeroAction, t)!,
+      countdownBg: Color.lerp(countdownBg, other.countdownBg, t)!,
+      countdownInk: Color.lerp(countdownInk, other.countdownInk, t)!,
       correct: Color.lerp(correct, other.correct, t)!,
       correctBg: Color.lerp(correctBg, other.correctBg, t)!,
+      correctBorder: Color.lerp(correctBorder, other.correctBorder, t)!,
       wrong: Color.lerp(wrong, other.wrong, t)!,
       wrongBg: Color.lerp(wrongBg, other.wrongBg, t)!,
+      wrongBorder: Color.lerp(wrongBorder, other.wrongBorder, t)!,
       favorite: Color.lerp(favorite, other.favorite, t)!,
       selectedBg: Color.lerp(selectedBg, other.selectedBg, t)!,
     );
@@ -92,64 +142,149 @@ abstract final class AppTheme {
   static ThemeData forSkin(ReadingSkin skin) => _themes[skin]!;
 
   static ThemeData _build(ReadingSkin skin) {
-    final (canvas, paper, border, primary, ink, muted, brush) = switch (skin) {
-      ReadingSkin.light => (
-        const Color(0xfff6f7fb),
-        Colors.white,
-        const Color(0xffe6e8f0),
-        const Color(0xff2563eb),
-        const Color(0xff111827),
-        const Color(0xff64748b),
-        const BrushColors(
-          correct: Color(0xff16a34a),
-          correctBg: Color(0xffedf9f0),
-          wrong: Color(0xffdc2626),
-          wrongBg: Color(0xfffef0ef),
-          favorite: Color(0xff9a590b),
-          selectedBg: Color(0xffedf3ff),
+    final (
+      canvas,
+      paper,
+      border,
+      primary,
+      ink,
+      muted,
+      onPrimary,
+      brush,
+    ) = switch (skin) {
+      ReadingSkin.apple => const (
+        Color(0xFFF4F6FA),
+        Color(0xFFFFFFFF),
+        Color(0xFFE8EDF5),
+        Color(0xFF2563EB),
+        Color(0xFF0F172A),
+        Color(0xFF64748B),
+        Color(0xFFFFFFFF),
+        BrushColors(
+          heroGradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFFFFFFFF), Color(0xFFF1F6FF)],
+          ),
+          heroBorder: Color(0xFFDBE7FE),
+          heroInk: Color(0xFF0F172A),
+          heroMuted: Color(0xFF64748B),
+          heroAction: Color(0xFF2563EB),
+          onHeroAction: Color(0xFFFFFFFF),
+          countdownBg: Color(0xFFFFF7ED),
+          countdownInk: Color(0xFFC2410C),
+          correct: Color(0xFF059669),
+          correctBg: Color(0xFFECFDF5),
+          correctBorder: Color(0xFF6EE7B7),
+          wrong: Color(0xFFDC2626),
+          wrongBg: Color(0xFFFEF2F2),
+          wrongBorder: Color(0xFFFCA5A5),
+          favorite: Color(0xFF9A590B),
+          selectedBg: Color(0xFFEDF3FF),
         ),
       ),
-      ReadingSkin.warm => (
-        const Color(0xfff5f0e6),
-        const Color(0xfffcf9f2),
-        const Color(0xffe3dac9),
-        const Color(0xff2456c7),
-        const Color(0xff292524),
-        const Color(0xff6e6254),
-        const BrushColors(
-          correct: Color(0xff15713c),
-          correctBg: Color(0xffe9f3e6),
-          wrong: Color(0xffac2828),
-          wrongBg: Color(0xfffae8e3),
-          favorite: Color(0xff8d5112),
-          selectedBg: Color(0xffe8edfa),
+      ReadingSkin.paper => const (
+        Color(0xFFF5EFE4),
+        Color(0xFFFCF9F2),
+        Color(0xFFE5DCCB),
+        Color(0xFF1F5C4D),
+        Color(0xFF26211B),
+        Color(0xFF736A5E),
+        Color(0xFFFCF9F2),
+        BrushColors(
+          heroGradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFFFCF9F2), Color(0xFFF1ECE0)],
+          ),
+          heroBorder: Color(0xFFDDD2BE),
+          heroInk: Color(0xFF26211B),
+          heroMuted: Color(0xFF736A5E),
+          heroAction: Color(0xFF1F5C4D),
+          onHeroAction: Color(0xFFFCF9F2),
+          countdownBg: Color(0xFFF8ECD7),
+          countdownInk: Color(0xFF9A5B13),
+          correct: Color(0xFF216E4E),
+          correctBg: Color(0xFFE6F4EC),
+          correctBorder: Color(0xFF84C5A3),
+          wrong: Color(0xFFB9382C),
+          wrongBg: Color(0xFFFCEBE8),
+          wrongBorder: Color(0xFFE6A099),
+          favorite: Color(0xFF8D5112),
+          selectedBg: Color(0xFFE6EFE8),
         ),
       ),
-      ReadingSkin.dark => (
-        const Color(0xff11151d),
-        const Color(0xff1a202c),
-        const Color(0xff2a3344),
-        const Color(0xff60a5fa),
-        const Color(0xfff1f5f9),
-        const Color(0xffa1aec2),
-        const BrushColors(
-          correct: Color(0xff4ade80),
-          correctBg: Color(0xff193929),
-          wrong: Color(0xfff87171),
-          wrongBg: Color(0xff422529),
-          favorite: Color(0xfffbbf58),
-          selectedBg: Color(0xff213754),
+      ReadingSkin.midnight => const (
+        Color(0xFF0E1117),
+        Color(0xFF161C26),
+        Color(0xFF242E3F),
+        Color(0xFF5B8DEF),
+        Color(0xFFF1F5F9),
+        Color(0xFF94A3B8),
+        Color(0xFF0E1117),
+        BrushColors(
+          heroGradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFF1A2333), Color(0xFF141923)],
+          ),
+          heroBorder: Color(0xFF2A3954),
+          heroInk: Color(0xFFF1F5F9),
+          heroMuted: Color(0xFF94A3B8),
+          heroAction: Color(0xFF5B8DEF),
+          onHeroAction: Color(0xFFFFFFFF),
+          countdownBg: Color(0x24FBBF24),
+          countdownInk: Color(0xFFFBBF24),
+          correct: Color(0xFF34D399),
+          correctBg: Color(0x2434D399),
+          correctBorder: Color(0x7334D399),
+          wrong: Color(0xFFFB7185),
+          wrongBg: Color(0x24FB7185),
+          wrongBorder: Color(0x73FB7185),
+          favorite: Color(0xFFFBBF24),
+          selectedBg: Color(0xFF213552),
+        ),
+      ),
+      ReadingSkin.mint => const (
+        Color(0xFFF1F7F5),
+        Color(0xFFFFFFFF),
+        Color(0xFFDFEEE9),
+        Color(0xFF0D9488),
+        Color(0xFF142E29),
+        Color(0xFF5D7570),
+        Color(0xFF082F29),
+        BrushColors(
+          heroGradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFF0D9488), Color(0xFF14B8A6)],
+          ),
+          heroBorder: Color(0xFF0D9488),
+          heroInk: Color(0xFFFFFFFF),
+          heroMuted: Color(0xD1FFFFFF),
+          heroAction: Color(0xFFFFFFFF),
+          onHeroAction: Color(0xFF0D9488),
+          countdownBg: Color(0xFFFEF3C7),
+          countdownInk: Color(0xFFB45309),
+          correct: Color(0xFF059669),
+          correctBg: Color(0xFFECFDF5),
+          correctBorder: Color(0xFF6EE7B7),
+          wrong: Color(0xFFE11D48),
+          wrongBg: Color(0xFFFFF1F2),
+          wrongBorder: Color(0xFFFDA4AF),
+          favorite: Color(0xFF9A590B),
+          selectedBg: Color(0xFFE0F5EF),
         ),
       ),
     };
-    final dark = skin == ReadingSkin.dark;
+    final dark = skin == ReadingSkin.midnight;
     final scheme =
         ColorScheme.fromSeed(
           seedColor: primary,
           brightness: dark ? Brightness.dark : Brightness.light,
         ).copyWith(
           primary: primary,
-          onPrimary: dark ? const Color(0xff101d31) : Colors.white,
+          onPrimary: onPrimary,
           primaryContainer: brush.selectedBg,
           onPrimaryContainer: primary,
           secondaryContainer: brush.selectedBg,

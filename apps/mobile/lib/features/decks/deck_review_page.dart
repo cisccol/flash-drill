@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/app_providers.dart';
 import '../../app/app_theme.dart';
 import '../../core/database/app_database.dart';
+import '../brush/brush_diagnosis.dart';
 import '../brush/brush_models.dart';
 import '../brush/brush_ui.dart';
 import 'deck_actions.dart';
@@ -146,6 +147,13 @@ class _DeckReviewPageState extends ConsumerState<DeckReviewPage> {
                                   ),
                             ),
                     ),
+                    if (wrong && filtered.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      BrushDiagnosisButton(
+                        wrongQuestions: filtered,
+                        contextTitle: deckNames[_filter] ?? '错题本',
+                      ),
+                    ],
                   ],
                 ),
               ),
