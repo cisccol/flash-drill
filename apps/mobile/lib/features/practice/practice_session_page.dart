@@ -118,7 +118,11 @@ class _PracticeSessionPageState extends ConsumerState<PracticeSessionPage> {
         .tagsForMistake(mistake.id);
     final candidates = await ref
         .read(questionBankRepositoryProvider)
-        .candidates(subject: mistake.subject, stage: mistake.stage);
+        .candidates(
+          subject: mistake.subject,
+          stage: mistake.stage,
+          sourceMistakeId: mistake.id,
+        );
     final ranked = const RecommendationScorer().rank(
       candidates,
       primaryTagIds: tags.map((t) => t.id).toSet(),
@@ -184,6 +188,7 @@ class _PracticeSessionPageState extends ConsumerState<PracticeSessionPage> {
     final candidates = await bankRepo.candidates(
       subject: mistake.subject,
       stage: mistake.stage,
+      sourceMistakeId: mistake.id,
     );
     const scorer = RecommendationScorer();
     var ranked = scorer.rank(
@@ -268,6 +273,7 @@ class _PracticeSessionPageState extends ConsumerState<PracticeSessionPage> {
         final refreshed = await bankRepo.candidates(
           subject: mistake.subject,
           stage: mistake.stage,
+          sourceMistakeId: mistake.id,
         );
         ranked = scorer.rank(
           refreshed,
@@ -647,7 +653,7 @@ class _PracticeSessionPageState extends ConsumerState<PracticeSessionPage> {
                           DropdownMenuItem(
                             value: m.id,
                             child: Text(
-                              '[${StudyLabels.subjectLabel(m.subject)}] ${StudyLabels.plainSnippet(m.stem)}',
+                              '[${m.subject}] ${StudyLabels.plainSnippet(m.stem)}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -993,7 +999,7 @@ class _PracticeSessionPageState extends ConsumerState<PracticeSessionPage> {
                       foreground: theme.colorScheme.onPrimaryContainer,
                     ),
                     StudyPill(
-                      label: StudyLabels.subjectLabel(item.subject),
+                      label: item.subject,
                       background: theme.colorScheme.secondaryContainer,
                       foreground: theme.colorScheme.onSecondaryContainer,
                     ),

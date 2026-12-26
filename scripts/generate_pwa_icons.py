@@ -6,7 +6,8 @@ import struct
 import zlib
 
 
-WEB = Path(__file__).resolve().parents[1] / "apps" / "mobile" / "web"
+MOBILE = Path(__file__).resolve().parents[1] / "apps" / "mobile"
+ANDROID_RES = MOBILE / "android" / "app" / "src" / "main" / "res"
 INDIGO = (0x46, 0x46, 0xA3)
 TEAL = (0x26, 0x65, 0x5E)
 PAPER = (0xF7, 0xF7, 0xF3)
@@ -21,6 +22,14 @@ ICONS = (
     ("icons/Icon-maskable-192.png", 192, 0.88),
     ("icons/Icon-maskable-512.png", 512, 0.88),
     ("favicon.png", 64, 1.12),
+)
+
+ANDROID_DENSITIES = (
+    ("mdpi", 48),
+    ("hdpi", 72),
+    ("xhdpi", 96),
+    ("xxhdpi", 144),
+    ("xxxhdpi", 192),
 )
 
 
@@ -116,9 +125,14 @@ def render_png(size, scale):
 
 def main():
     for name, size, scale in ICONS:
-        path = WEB / name
+        path = MOBILE / "web" / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(render_png(size, scale))
+
+    for density, size in ANDROID_DENSITIES:
+        path = ANDROID_RES / f"mipmap-{density}" / "ic_launcher.png"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(render_png(size, 1.0))
 
 
 if __name__ == "__main__":

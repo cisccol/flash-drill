@@ -29,6 +29,7 @@ abstract interface class QuestionBankRepository {
   Future<List<RecommendationCandidate>> candidates({
     required String subject,
     required String stage,
+    String? sourceMistakeId,
   });
 }
 
@@ -199,6 +200,7 @@ class DriftQuestionBankRepository implements QuestionBankRepository {
   Future<List<RecommendationCandidate>> candidates({
     required String subject,
     required String stage,
+    String? sourceMistakeId,
   }) async {
     final rows = await db
         .customSelect(
@@ -209,9 +211,16 @@ class DriftQuestionBankRepository implements QuestionBankRepository {
       FROM questions q
       LEFT JOIN question_tags t ON t.question_id = q.id AND t.deleted_at IS NULL
       LEFT JOIN knowledge_tags k ON k.id = t.tag_id AND k.deleted_at IS NULL
-      WHERE q.subject = ? AND q.stage = ? AND q.deleted_at IS NULL
+      WHERE q.deleted_at IS NULL AND (
+        q.source_mistake_id = ? OR (q.subject = ? AND (? = 'other' OR q.stage = ?))
+      )
     ''',
-          variables: [Variable(subject), Variable(stage)],
+          variables: [
+            Variable<String>(sourceMistakeId),
+            Variable(subject),
+            Variable(stage),
+            Variable(stage),
+          ],
         )
         .get();
     final candidates = <String, RecommendationCandidate>{};

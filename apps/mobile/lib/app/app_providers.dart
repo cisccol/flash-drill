@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/database/analytics_repository.dart';
 import '../core/database/app_database.dart';
+import '../core/database/category_repository.dart';
 import '../core/database/knowledge_repository.dart';
 import '../core/database/mistake_repository.dart';
 import '../core/database/practice_repository.dart';
@@ -30,6 +31,15 @@ final mediaStoreProvider = Provider<MediaStore>(
 final fileExportServiceProvider = Provider<FileExportService>(
   (_) => createPlatformFileExportService(),
 );
+final categoryRepositoryProvider = Provider<CategoryRepository>(
+  (ref) => DriftCategoryRepository(ref.watch(databaseProvider)),
+);
+final userCategoriesProvider = StreamProvider<List<UserCategory>>(
+  (ref) => ref.watch(categoryRepositoryProvider).watchCategories(),
+);
+final categoryCountsProvider = StreamProvider<List<CategoryWithCount>>(
+  (ref) => ref.watch(categoryRepositoryProvider).watchCategoryCounts(),
+);
 final mistakeRepositoryProvider = Provider<MistakeRepository>(
   (ref) => DriftMistakeRepository(ref.watch(databaseProvider)),
 );
@@ -49,10 +59,8 @@ final gatewaySettingsProvider = Provider<GatewaySettingsStore>(
   (_) => PluginGatewaySettingsStore(),
 );
 final backupServiceProvider = Provider<BackupService>(
-  (ref) => BackupService(
-    ref.watch(databaseProvider),
-    ref.watch(mediaStoreProvider),
-  ),
+  (ref) =>
+      BackupService(ref.watch(databaseProvider), ref.watch(mediaStoreProvider)),
 );
 final examPaperBuilderProvider = Provider<ExamPaperBuilder>(
   (_) => const ExamPaperBuilder(),
@@ -120,9 +128,11 @@ final mistakesLibraryTabProvider =
       _MistakesLibraryTabNotifier.new,
     );
 final dueFlashcardsProvider = StreamProvider<List<KnowledgeTag>>(
-  (ref) => ref.watch(knowledgeRepositoryProvider).watchDueFlashcards(
-    DateTime.now().toUtc().add(const Duration(minutes: 1)),
-  ),
+  (ref) => ref
+      .watch(knowledgeRepositoryProvider)
+      .watchDueFlashcards(
+        DateTime.now().toUtc().add(const Duration(minutes: 1)),
+      ),
 );
 final subjectMasteryProvider = StreamProvider<List<SubjectMastery>>(
   (ref) => ref.watch(analyticsRepositoryProvider).watchMastery(),

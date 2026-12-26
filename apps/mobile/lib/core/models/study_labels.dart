@@ -19,21 +19,6 @@ abstract final class StudyLabels {
     StudyOption('other', '其他'),
   ];
 
-  static const subjects = [
-    StudyOption('math', '数学'),
-    StudyOption('physics', '物理'),
-    StudyOption('chemistry', '化学'),
-    StudyOption('english', '英语'),
-    StudyOption('chinese', '语文'),
-    StudyOption('biology', '生物'),
-    StudyOption('history', '历史'),
-    StudyOption('geography', '地理'),
-    StudyOption('politics', '政治'),
-    StudyOption('cs', '计算机'),
-    StudyOption('economics', '经管'),
-    StudyOption('other', '其他'),
-  ];
-
   static const questionTypes = [
     StudyOption('single_choice', '单选题'),
     StudyOption('multi_choice', '多选题'),
@@ -53,7 +38,6 @@ abstract final class StudyLabels {
   ];
 
   static String stageLabel(String code) => _lookup(stages, code);
-  static String subjectLabel(String code) => _lookup(subjects, code);
   static String questionTypeLabel(String code) => _lookup(questionTypes, code);
   static String errorReasonLabel(String? code) =>
       code == null || code.isEmpty ? '未填写' : _lookup(errorReasons, code);
@@ -94,7 +78,10 @@ abstract final class StudyLabels {
     try {
       final parsed = jsonDecode(jsonText);
       if (parsed is List) {
-        return parsed.map((e) => e.toString()).where((s) => s.isNotEmpty).toList();
+        return parsed
+            .map((e) => e.toString())
+            .where((s) => s.isNotEmpty)
+            .toList();
       }
     } on FormatException {
       return const [];
@@ -102,8 +89,9 @@ abstract final class StudyLabels {
     return const [];
   }
 
-  static String encodeStringList(List<String> items) =>
-      jsonEncode(items.map((e) => e.trim()).where((e) => e.isNotEmpty).toList());
+  static String encodeStringList(List<String> items) => jsonEncode(
+    items.map((e) => e.trim()).where((e) => e.isNotEmpty).toList(),
+  );
 
   static String optionLetter(int index) =>
       String.fromCharCode('A'.codeUnitAt(0) + index);
@@ -112,7 +100,12 @@ abstract final class StudyLabels {
   static String plainSnippet(String raw, {int maxLength = 42}) {
     var text = raw
         .replaceAll(RegExp(r'\$\$?'), '')
-        .replaceAll(RegExp(r'\\(?:frac|lim|sin|cos|tan|ln|sqrt|int|text|left|right|cdot|times|neq|ge|le|in|to)\b'), ' ')
+        .replaceAll(
+          RegExp(
+            r'\\(?:frac|lim|sin|cos|tan|ln|sqrt|int|text|left|right|cdot|times|neq|ge|le|in|to)\b',
+          ),
+          ' ',
+        )
         .replaceAll(RegExp(r'\\[a-zA-Z]+'), '')
         .replaceAll(RegExp(r'[*_`#{}]'), '')
         .replaceAll(RegExp(r'\s+'), ' ')

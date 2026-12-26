@@ -7,7 +7,6 @@ import '../../app/app_theme.dart';
 import '../../app/layout.dart';
 import '../../core/database/app_database.dart';
 import '../../core/database/practice_repository.dart';
-import '../../core/models/study_labels.dart';
 import '../../core/review/sm2_scheduler.dart';
 import '../../core/widgets/safe_math_markdown.dart';
 import '../../core/widgets/study_badges.dart';
@@ -274,9 +273,7 @@ class _FlashcardReviewPageState extends ConsumerState<FlashcardReviewPage> {
                                 runSpacing: 6,
                                 children: [
                                   StudyPill(
-                                    label: StudyLabels.subjectLabel(
-                                      card.subject,
-                                    ),
+                                    label: card.subject,
                                     background:
                                         theme.colorScheme.secondaryContainer,
                                     foreground:

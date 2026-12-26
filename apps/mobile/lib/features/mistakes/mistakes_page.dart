@@ -1,10 +1,10 @@
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/app_providers.dart';
-import '../../app/app_theme.dart';
 import '../../app/layout.dart';
 import '../../core/database/app_database.dart';
 import '../../core/database/knowledge_repository.dart';
@@ -13,8 +13,18 @@ import '../../core/models/study_labels.dart';
 import '../../core/pdf/exam_paper_builder.dart';
 import '../../core/widgets/safe_math_markdown.dart';
 import '../../core/widgets/study_badges.dart';
+import 'category_picker.dart';
 
-enum _MasteryBand { all, weak, vague, mastered }
+enum _LibraryAction { categories, export, bank, mergeTags }
+
+enum _MistakeAction { move, edit, delete }
+
+final _mistakeSearchProvider = StreamProvider.autoDispose
+    .family<List<Mistake>, String>(
+      (ref, keywords) => ref
+          .watch(mistakeRepositoryProvider)
+          .watch(MistakeFilter(keywords: keywords)),
+    );
 
 class MistakesPage extends ConsumerStatefulWidget {
   const MistakesPage({super.key});
@@ -26,11 +36,7 @@ class MistakesPage extends ConsumerStatefulWidget {
 class _MistakesPageState extends ConsumerState<MistakesPage> {
   final _searchController = TextEditingController();
   String _keywords = '';
-  String? _stageFilter;
-  String? _subjectFilter;
-  _MasteryBand _masteryBand = _MasteryBand.all;
-  List<Mistake>? _ftsResults;
-  bool _searchingFts = false;
+  String? _categoryId;
 
   @override
   void dispose() {
@@ -38,53 +44,13 @@ class _MistakesPageState extends ConsumerState<MistakesPage> {
     super.dispose();
   }
 
-  Future<void> _onKeywordsChanged(String value) async {
-    final trimmed = value.trim();
-    setState(() {
-      _keywords = trimmed;
-      if (trimmed.isEmpty) {
-        _ftsResults = null;
-        _searchingFts = false;
-      } else {
-        _searchingFts = true;
-      }
-    });
-    if (trimmed.isEmpty) return;
-    final found = await ref
-        .read(mistakeRepositoryProvider)
-        .search(MistakeFilter(keywords: trimmed));
-    if (!mounted || _keywords != trimmed) return;
-    setState(() {
-      _ftsResults = found;
-      _searchingFts = false;
-    });
-  }
-
-  List<Mistake> _applyLocalFilters(List<Mistake> rows) {
-    return rows.where((m) {
-      if (_stageFilter != null && m.stage != _stageFilter) return false;
-      if (_subjectFilter != null && m.subject != _subjectFilter) return false;
-      return switch (_masteryBand) {
-        _MasteryBand.all => true,
-        _MasteryBand.weak => m.masteryScore < 45,
-        _MasteryBand.vague => m.masteryScore >= 45 && m.masteryScore < 80,
-        _MasteryBand.mastered => m.masteryScore >= 80,
-      };
-    }).toList();
-  }
-
-  Future<void> _showExportDialog(List<Mistake> rows) async {
+  Future<void> _showExportDialog(List<Mistake> rows, String? category) async {
     if (rows.isEmpty) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('当前筛选下没有可导出的错题。')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('当前筛选下没有可导出的错题。')));
       return;
     }
-    final titleCtrl = TextEditingController(
-      text: _subjectFilter == null
-          ? '错题专项复习卷'
-          : '${StudyLabels.subjectLabel(_subjectFilter!)} 错题专项卷',
-    );
+    var title = category == null ? '错题专项复习卷' : '$category 错题专项卷';
     var includeAnswers = true;
     var includeNotes = true;
     var layout = ExamPaperLayout.formatted;
@@ -101,8 +67,9 @@ class _MistakesPageState extends ConsumerState<MistakesPage> {
               children: [
                 Text('将导出当前筛选出的 ${rows.length} 道错题。'),
                 const SizedBox(height: 12),
-                TextField(
-                  controller: titleCtrl,
+                TextFormField(
+                  initialValue: title,
+                  onChanged: (value) => title = value,
                   decoration: const InputDecoration(labelText: '试卷标题'),
                 ),
                 const SizedBox(height: 12),
@@ -151,10 +118,7 @@ class _MistakesPageState extends ConsumerState<MistakesPage> {
         ),
       ),
     );
-    final paperTitle = titleCtrl.text.trim().isEmpty
-        ? '错题专项复习卷'
-        : titleCtrl.text.trim();
-    titleCtrl.dispose();
+    final paperTitle = title.trim().isEmpty ? '错题专项复习卷' : title.trim();
     if (ok != true || !mounted) return;
 
     final mediaPaths = <String>[
@@ -173,9 +137,7 @@ class _MistakesPageState extends ConsumerState<MistakesPage> {
           mediaBytes: mediaBytes,
           options: ExamPaperOptions(
             title: paperTitle,
-            subtitle: _subjectFilter == null
-                ? '多学科精选错题'
-                : StudyLabels.subjectLabel(_subjectFilter!),
+            subtitle: category ?? '错题复习',
             includeAnswers: includeAnswers,
             includeNotes: includeNotes,
             layout: layout,
@@ -189,13 +151,22 @@ class _MistakesPageState extends ConsumerState<MistakesPage> {
           htmlContent: html,
         );
     if (!mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(exported.locationLabel)));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(exported.locationLabel)));
   }
 
   Future<void> _showMergeTagsDialog() async {
-    final tags = await ref.read(knowledgeRepositoryProvider).listTags();
+    final knowledge = ref.read(knowledgeRepositoryProvider);
+    final tags = await knowledge.listTags();
+    final courseTitles = {
+      for (final course in await knowledge.coverage())
+        course.material.id: course.material.title,
+    };
+    String tagLabel(KnowledgeTag tag) {
+      final title = courseTitles[tag.materialId];
+      return title == null ? tag.name : '${tag.name} · $title';
+    }
+
     if (!mounted) return;
     final bySubject = <String, List<KnowledgeTag>>{};
     for (final tag in tags) {
@@ -206,9 +177,9 @@ class _MistakesPageState extends ConsumerState<MistakesPage> {
         .map((e) => e.key)
         .toList();
     if (mergeableSubjects.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('同一学科下至少需要 2 个知识点标签才能合并。')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('同一分类下至少需要 2 个知识点标签才能合并。')));
       return;
     }
 
@@ -231,12 +202,13 @@ class _MistakesPageState extends ConsumerState<MistakesPage> {
                 DropdownButtonFormField<String>(
                   key: ValueKey('merge_subject:$selectedSubject'),
                   initialValue: selectedSubject,
-                  decoration: const InputDecoration(labelText: '选择学科 / 课程'),
+                  isExpanded: true,
+                  decoration: const InputDecoration(labelText: '选择分类'),
                   items: [
                     for (final s in mergeableSubjects)
                       DropdownMenuItem(
                         value: s,
-                        child: Text(StudyLabels.subjectLabel(s)),
+                        child: Text(s, overflow: TextOverflow.ellipsis),
                       ),
                   ],
                   onChanged: (v) {
@@ -252,10 +224,17 @@ class _MistakesPageState extends ConsumerState<MistakesPage> {
                 DropdownButtonFormField<String>(
                   key: ValueKey('merge_source:$selectedSubject:$sourceId'),
                   initialValue: sourceId,
+                  isExpanded: true,
                   decoration: const InputDecoration(labelText: '将被合并（移除）的标签'),
                   items: [
                     for (final t in subjectTags)
-                      DropdownMenuItem(value: t.id, child: Text(t.name)),
+                      DropdownMenuItem(
+                        value: t.id,
+                        child: Text(
+                          tagLabel(t),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
                   ],
                   onChanged: (v) {
                     if (v != null) setLocal(() => sourceId = v);
@@ -265,10 +244,17 @@ class _MistakesPageState extends ConsumerState<MistakesPage> {
                 DropdownButtonFormField<String>(
                   key: ValueKey('merge_target:$selectedSubject:$targetId'),
                   initialValue: targetId,
+                  isExpanded: true,
                   decoration: const InputDecoration(labelText: '合并到（保留）的标签'),
                   items: [
                     for (final t in subjectTags)
-                      DropdownMenuItem(value: t.id, child: Text(t.name)),
+                      DropdownMenuItem(
+                        value: t.id,
+                        child: Text(
+                          tagLabel(t),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
                   ],
                   onChanged: (v) {
                     if (v != null) setLocal(() => targetId = v);
@@ -297,467 +283,385 @@ class _MistakesPageState extends ConsumerState<MistakesPage> {
         .read(knowledgeRepositoryProvider)
         .mergeTags(sourceId: sourceId, targetId: targetId);
     if (!mounted) return;
-    ScaffoldMessenger.of(
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('已完成知识点合并，相关错题与学情已同步更新。')));
+  }
+
+  Future<void> _deleteMistake(Mistake mistake) async {
+    final confirmed = await showStudyConfirmDialog(
       context,
-    ).showSnackBar(const SnackBar(content: Text('已完成知识点合并，相关错题与学情已同步更新。')));
+      title: '删除这道错题？',
+      message: '这道错题将从错题本和复习计划中移除。',
+      confirmLabel: '删除',
+      destructive: true,
+    );
+    if (!confirmed || !mounted) return;
+    await ref.read(mistakeRepositoryProvider).delete(mistake.id);
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.extension<MasteryColors>()!;
     final view = ref.watch(mistakesLibraryTabProvider);
-    ref.listen<AsyncValue<List<Mistake>>>(savedMistakesProvider, (_, next) {
-      if (_keywords.isNotEmpty && next.hasValue) {
-        _onKeywordsChanged(_keywords);
-      }
-    });
-    final allMistakes = ref.watch(savedMistakesProvider).asData?.value ?? const [];
-    final availableSubjects = {for (final m in allMistakes) m.subject}.toList()
-      ..sort();
-    if (_subjectFilter != null && !availableSubjects.contains(_subjectFilter)) {
-      _subjectFilter = null;
-    }
-    final courses = ref.watch(courseCoverageProvider);
+    final categories = ref.watch(userCategoriesProvider).value ?? const [];
+    final selectedCategory = categories
+        .where((c) => c.id == _categoryId)
+        .firstOrNull;
+    final categoryName = selectedCategory?.name;
+    final onMistakes = view == MistakesLibraryTab.mistakes;
+    final mistakes = onMistakes && _keywords.isNotEmpty
+        ? ref.watch(_mistakeSearchProvider(_keywords))
+        : ref.watch(savedMistakesProvider);
+    final visible = (mistakes.value ?? const <Mistake>[])
+        .where(
+          (row) =>
+              !onMistakes ||
+              categoryName == null ||
+              row.subject == categoryName,
+        )
+        .toList();
+    final courses = onMistakes ? null : ref.watch(courseCoverageProvider);
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('错题本'),
         automaticallyImplyLeading: false,
         actions: [
-          IconButton(
-            tooltip: '题库管理',
-            icon: const Icon(Icons.inventory_2_outlined),
-            onPressed: () => context.push('/bank'),
+          PopupMenuButton<_LibraryAction>(
+            tooltip: '更多',
+            onSelected: (action) async {
+              switch (action) {
+                case _LibraryAction.categories:
+                  await context.push('/categories');
+                case _LibraryAction.export:
+                  await _showExportDialog(
+                    visible,
+                    onMistakes ? categoryName : null,
+                  );
+                case _LibraryAction.bank:
+                  await context.push('/bank');
+                case _LibraryAction.mergeTags:
+                  await _showMergeTagsDialog();
+              }
+            },
+            itemBuilder: (_) => const [
+              PopupMenuItem(
+                value: _LibraryAction.categories,
+                child: Text('管理分类'),
+              ),
+              PopupMenuItem(value: _LibraryAction.export, child: Text('导出试卷')),
+              PopupMenuItem(value: _LibraryAction.bank, child: Text('题库管理')),
+              PopupMenuItem(
+                value: _LibraryAction.mergeTags,
+                child: Text('合并重复标签'),
+              ),
+            ],
           ),
-          IconButton(
-            tooltip: '合并重复标签',
-            icon: const Icon(Icons.merge_type_rounded),
-            onPressed: _showMergeTagsDialog,
-          ),
-          const SizedBox(width: 4),
         ],
       ),
-      floatingActionButton: view == MistakesLibraryTab.mistakes
-          ? FloatingActionButton.extended(
-              onPressed: () => context.push('/capture'),
-              icon: const Icon(Icons.add_a_photo_outlined),
-              label: const Text('录错题'),
-            )
-          : FloatingActionButton.extended(
-              onPressed: () => context.push('/knowledge/import'),
-              icon: const Icon(Icons.upload_file_outlined),
-              label: const Text('导入期末重点'),
-            ),
-      body: Builder(
-        builder: (context) {
-          final mistakesAsync = ref.watch(savedMistakesProvider);
-          final baseRows = _keywords.isNotEmpty
-              ? (_ftsResults ?? const <Mistake>[])
-              : (mistakesAsync.asData?.value ?? const <Mistake>[]);
-          final filtered = _applyLocalFilters(baseRows);
-          return StudyList(
-            children: [
-              SegmentedButton<MistakesLibraryTab>(
-                segments: const [
-                  ButtonSegment(
-                    value: MistakesLibraryTab.mistakes,
-                    label: Text('错题列表'),
-                    icon: Icon(Icons.edit_note),
-                  ),
-                  ButtonSegment(
-                    value: MistakesLibraryTab.courses,
-                    label: Text('课程知识清单'),
-                    icon: Icon(Icons.list_alt),
-                  ),
-                ],
-                selected: {view},
-                onSelectionChanged: (selection) => ref
-                    .read(mistakesLibraryTabProvider.notifier)
-                    .select(selection.single),
-              ),
-              const SizedBox(height: 14),
-              if (view == MistakesLibraryTab.mistakes) ...[
-                TextField(
-                  controller: _searchController,
-                  decoration: InputDecoration(
-                    hintText: '搜索题干、解析、错因笔记或章节…',
-                    prefixIcon: const Icon(Icons.search),
-                    suffixIcon: _keywords.isNotEmpty
-                        ? IconButton(
-                            icon: const Icon(Icons.clear),
-                            onPressed: () {
-                              _searchController.clear();
-                              _onKeywordsChanged('');
-                            },
-                          )
-                        : null,
-                  ),
-                  onChanged: _onKeywordsChanged,
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () =>
+            context.push(onMistakes ? '/capture' : '/knowledge/import'),
+        icon: Icon(onMistakes ? Icons.add : Icons.upload_file_outlined),
+        label: Text(onMistakes ? '录错题' : '导入期末重点'),
+      ),
+      body: StudyList(
+        children: [
+          Align(
+            alignment: Alignment.centerLeft,
+            child: SegmentedButton<MistakesLibraryTab>(
+              segments: const [
+                ButtonSegment(
+                  value: MistakesLibraryTab.mistakes,
+                  label: Text('错题列表'),
                 ),
-                const SizedBox(height: 10),
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      FilterChip(
-                        label: const Text('全部学段'),
-                        selected: _stageFilter == null,
-                        onSelected: (_) => setState(() => _stageFilter = null),
+                ButtonSegment(
+                  value: MistakesLibraryTab.courses,
+                  label: Text('课程知识清单'),
+                ),
+              ],
+              selected: {view},
+              onSelectionChanged: (selection) => ref
+                  .read(mistakesLibraryTabProvider.notifier)
+                  .select(selection.single),
+            ),
+          ),
+          const SizedBox(height: 16),
+          if (onMistakes) ...[
+            TextField(
+              controller: _searchController,
+              decoration: InputDecoration(
+                hintText: '搜索错题、解析或笔记…',
+                prefixIcon: const Icon(Icons.search),
+                suffixIcon: _keywords.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: '清除搜索',
+                        onPressed: () {
+                          _searchController.clear();
+                          setState(() => _keywords = '');
+                        },
+                        icon: const Icon(Icons.clear),
                       ),
-                      const SizedBox(width: 6),
-                      for (final stage in StudyLabels.stages) ...[
-                        FilterChip(
-                          label: Text(stage.label),
-                          selected: _stageFilter == stage.code,
-                          onSelected: (sel) => setState(
-                            () => _stageFilter = sel ? stage.code : null,
+              ),
+              onChanged: (value) => setState(() => _keywords = value.trim()),
+            ),
+            const SizedBox(height: 8),
+            ScrollConfiguration(
+              behavior: ScrollConfiguration.of(context).copyWith(
+                dragDevices: {
+                  ...ScrollConfiguration.of(context).dragDevices,
+                  PointerDeviceKind.mouse,
+                },
+              ),
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  spacing: 8,
+                  children: [
+                    ChoiceChip(
+                      label: const Text('全部'),
+                      selected: selectedCategory == null,
+                      onSelected: (_) => setState(() => _categoryId = null),
+                    ),
+                    for (final category in categories)
+                      ChoiceChip(
+                        label: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 160),
+                          child: Text(
+                            category.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
-                        const SizedBox(width: 6),
-                      ],
+                        labelStyle: Theme.of(context).textTheme.labelLarge,
+                        selected: selectedCategory?.id == category.id,
+                        onSelected: (_) =>
+                            setState(() => _categoryId = category.id),
+                      ),
+                    TextButton(
+                      onPressed: () => context.push('/categories'),
+                      child: const Text('调整分类'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            ...mistakes.when(
+              loading: () => const [Center(child: CircularProgressIndicator())],
+              error: (_, _) => const [
+                EmptyStudyState(icon: Icons.info_outline, label: '无法读取错题。'),
+              ],
+              data: (_) => visible.isEmpty
+                  ? const [
+                      EmptyStudyState(
+                        icon: Icons.book_outlined,
+                        label: '这里还没有匹配的错题。',
+                      ),
+                    ]
+                  : [
+                      for (final row in visible)
+                        _MistakeCard(
+                          key: ValueKey(row.id),
+                          row: row,
+                          onAction: (action) async {
+                            switch (action) {
+                              case _MistakeAction.move:
+                                await showMoveMistakeDialog(context, ref, row);
+                              case _MistakeAction.edit:
+                                await context.push('/mistakes/${row.id}/edit');
+                              case _MistakeAction.delete:
+                                await _deleteMistake(row);
+                            }
+                          },
+                        ),
+                    ],
+            ),
+          ] else
+            ...courses!.when(
+              loading: () => const [Center(child: CircularProgressIndicator())],
+              error: (_, _) => const [
+                EmptyStudyState(icon: Icons.info_outline, label: '无法读取课程知识清单。'),
+              ],
+              data: (rows) => rows.isEmpty
+                  ? const [
+                      EmptyStudyState(
+                        icon: Icons.list_alt,
+                        label: '导入复习大纲，生成背诵卡与期末自测。',
+                      ),
+                    ]
+                  : [for (final row in rows) _CourseCard(coverage: row)],
+            ),
+          const SizedBox(height: 72),
+        ],
+      ),
+    );
+  }
+}
+
+class _MistakeCard extends StatelessWidget {
+  const _MistakeCard({required this.row, required this.onAction, super.key});
+
+  final Mistake row;
+  final ValueChanged<_MistakeAction> onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    final metadata = theme.textTheme.bodySmall?.copyWith(color: muted);
+    final hasPhoto =
+        (row.originalImagePath?.isNotEmpty ?? false) ||
+        (row.figureImagePath?.isNotEmpty ?? false);
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => context.push('/mistakes/${row.id}'),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 2, 12, 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      row.subject,
+                      style: metadata,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  Text('  ·  ', style: metadata),
+                  Container(
+                    width: 6,
+                    height: 6,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: StudyLabels.masteryColor(
+                        context,
+                        row.masteryScore,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    StudyLabels.masteryLabel(row.masteryScore),
+                    style: metadata,
+                  ),
+                  if (hasPhoto) ...[
+                    const SizedBox(width: 10),
+                    Tooltip(
+                      message: '含图片',
+                      child: Icon(Icons.image_outlined, size: 15, color: muted),
+                    ),
+                  ],
+                  const Spacer(),
+                  PopupMenuButton<_MistakeAction>(
+                    tooltip: '错题操作',
+                    icon: Icon(Icons.more_horiz, color: muted),
+                    onSelected: onAction,
+                    itemBuilder: (_) => const [
+                      PopupMenuItem(
+                        value: _MistakeAction.move,
+                        child: Text('移动分类'),
+                      ),
+                      PopupMenuItem(
+                        value: _MistakeAction.edit,
+                        child: Text('编辑'),
+                      ),
+                      PopupMenuItem(
+                        value: _MistakeAction.delete,
+                        child: Text('删除'),
+                      ),
                     ],
                   ),
-                ),
-                if (availableSubjects.isNotEmpty) ...[
-                  const SizedBox(height: 6),
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        FilterChip(
-                          label: const Text('全部学科'),
-                          selected: _subjectFilter == null,
-                          onSelected: (_) =>
-                              setState(() => _subjectFilter = null),
-                        ),
-                        const SizedBox(width: 6),
-                        for (final subject in availableSubjects) ...[
-                          FilterChip(
-                            label: Text(StudyLabels.subjectLabel(subject)),
-                            selected: _subjectFilter == subject,
-                            onSelected: (sel) => setState(
-                              () => _subjectFilter = sel ? subject : null,
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                        ],
-                      ],
-                    ),
-                  ),
                 ],
+              ),
+              SafeMathMarkdown(row.stem),
+              if (row.errorNote.trim().isNotEmpty) ...[
                 const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
-                        children: [
-                          ChoiceChip(
-                            label: const Text('全部状态'),
-                            selected: _masteryBand == _MasteryBand.all,
-                            onSelected: (_) =>
-                                setState(() => _masteryBand = _MasteryBand.all),
-                          ),
-                          ChoiceChip(
-                            label: const Text('待巩固'),
-                            selected: _masteryBand == _MasteryBand.weak,
-                            onSelected: (_) => setState(
-                              () => _masteryBand = _MasteryBand.weak,
-                            ),
-                          ),
-                          ChoiceChip(
-                            label: const Text('有点模糊'),
-                            selected: _masteryBand == _MasteryBand.vague,
-                            onSelected: (_) => setState(
-                              () => _masteryBand = _MasteryBand.vague,
-                            ),
-                          ),
-                          ChoiceChip(
-                            label: const Text('已掌握'),
-                            selected: _masteryBand == _MasteryBand.mastered,
-                            onSelected: (_) => setState(
-                              () => _masteryBand = _MasteryBand.mastered,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    OutlinedButton.icon(
-                      onPressed: () => _showExportDialog(filtered),
-                      icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
-                      label: const Text('导出试卷'),
-                    ),
-                  ],
+                Text(
+                  row.errorNote,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: metadata,
                 ),
-                const SizedBox(height: 14),
-                if ((mistakesAsync.isLoading && !mistakesAsync.hasValue) ||
-                    _searchingFts)
-                  const Center(
-                    child: Padding(
-                      padding: EdgeInsets.all(24),
-                      child: CircularProgressIndicator(),
-                    ),
-                  )
-                else if (filtered.isEmpty)
-                  const EmptyStudyState(
-                    icon: Icons.book_outlined,
-                    label: '当前条件下还没有错题。点右下角「录错题」录入第一道，或到首页加载体验示例。',
-                  )
-                else ...[
-                  for (final row in filtered)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: Card(
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(22),
-                          onTap: () => context.push('/mistakes/${row.id}'),
-                          child: Padding(
-                            padding: const EdgeInsets.all(18),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Wrap(
-                                  spacing: 6,
-                                  runSpacing: 6,
-                                  children: [
-                                    StudyPill(
-                                      label: StudyLabels.stageLabel(row.stage),
-                                      background:
-                                          theme.colorScheme.primaryContainer,
-                                      foreground:
-                                          theme.colorScheme.onPrimaryContainer,
-                                    ),
-                                    StudyPill(
-                                      label: StudyLabels.subjectLabel(
-                                        row.subject,
-                                      ),
-                                      background:
-                                          theme.colorScheme.secondaryContainer,
-                                      foreground: theme
-                                          .colorScheme
-                                          .onSecondaryContainer,
-                                    ),
-                                    StudyPill(
-                                      label: StudyLabels.questionTypeLabel(
-                                        row.questionType,
-                                      ),
-                                    ),
-                                    MasteryBadge(score: row.masteryScore),
-                                    if (row.originalImagePath != null ||
-                                        row.figureImagePath != null)
-                                      const StudyPill(
-                                        label: '含图',
-                                        icon: Icons.image_outlined,
-                                      ),
-                                  ],
-                                ),
-                                const SizedBox(height: 12),
-                                SafeMathMarkdown(row.stem),
-                                if (row.errorNote.isNotEmpty) ...[
-                                  const SizedBox(height: 8),
-                                  Row(
-                                    children: [
-                                      Icon(
-                                        Icons.lightbulb_outline,
-                                        size: 16,
-                                        color: colors.vague,
-                                      ),
-                                      const SizedBox(width: 6),
-                                      Expanded(
-                                        child: Text(
-                                          row.errorNote,
-                                          maxLines: 2,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: theme.textTheme.bodySmall
-                                              ?.copyWith(color: colors.vague),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ],
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-                const SizedBox(height: 64),
-              ] else ...[
-                Card(
-                  color: theme.colorScheme.secondaryContainer.withValues(
-                    alpha: 0.5,
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(18),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '大学生期末 / 课程重点复习清单',
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          '把老师划的复习大纲、笔记文本或重点清单拍照导进来，自动拆成知识点卡片：概念课直接刷「背诵卡」，理科/专业课勾选重点让 AI 出期末自测题，做错自动收录进错题本。',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        FilledButton.tonalIcon(
-                          onPressed: () => context.push('/knowledge/import'),
-                          icon: const Icon(Icons.auto_awesome_outlined),
-                          label: const Text('导入新的复习大纲 / 知识点'),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                ...courses.when(
-                  loading: () => const [
-                    Center(child: CircularProgressIndicator()),
-                  ],
-                  error: (_, _) => const [
-                    EmptyStudyState(
-                      icon: Icons.info_outline,
-                      label: '无法读取课程知识清单。',
-                    ),
-                  ],
-                  data: (rows) => rows.isEmpty
-                      ? const [
-                          EmptyStudyState(
-                            icon: Icons.list_alt,
-                            label: '还没有课程知识清单。',
-                          ),
-                        ]
-                      : [
-                          for (final row in rows)
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 12),
-                              child: _CourseCard(
-                                coverage: row,
-                                masteredColor: colors.mastered,
-                              ),
-                            ),
-                        ],
-                ),
-                const SizedBox(height: 64),
               ],
             ],
-          );
-        },
+          ),
+        ),
       ),
     );
   }
 }
 
 class _CourseCard extends StatelessWidget {
-  const _CourseCard({required this.coverage, required this.masteredColor});
+  const _CourseCard({required this.coverage});
   final CourseCoverage coverage;
-  final Color masteredColor;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final mat = coverage.material;
-    final daysLeft = mat.examDate?.difference(DateTime.now().toUtc()).inDays;
-    final pct = (coverage.fraction * 100).round();
+    final muted = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    final material = coverage.material;
+    final date = material.examDate?.toLocal();
+    final now = DateTime.now();
+    final daysLeft = date == null
+        ? null
+        : DateTime.utc(
+            date.year,
+            date.month,
+            date.day,
+          ).difference(DateTime.utc(now.year, now.month, now.day)).inDays;
+    final countdown = switch (daysLeft) {
+      null => null,
+      0 => '今天考试',
+      < 0 => '已过考试日',
+      final days => '距考试 $days 天',
+    };
 
     return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
-        borderRadius: BorderRadius.circular(22),
-        onTap: () => context.push('/knowledge/course/${mat.id}'),
+        onTap: () => context.push('/knowledge/course/${material.id}'),
         child: Padding(
-          padding: const EdgeInsets.all(18),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      mat.title,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                  if (daysLeft != null)
-                    StudyPill(
-                      label: daysLeft >= 0 ? '距考试 $daysLeft 天' : '已过考试日',
-                      background: const Color(0xfffde8ed),
-                      foreground: const Color(0xffa44359),
-                      icon: Icons.schedule_rounded,
-                    ),
-                ],
+              Text(material.title, style: theme.textTheme.titleMedium),
+              const SizedBox(height: 6),
+              Text(
+                [
+                  material.subject,
+                  '已掌握 ${coverage.mastered}/${coverage.total} 个重点',
+                  ?countdown,
+                ].join(' · '),
+                style: muted,
               ),
+              const SizedBox(height: 12),
+              LinearProgressIndicator(value: coverage.fraction, minHeight: 5),
               const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
-                runSpacing: 6,
                 children: [
-                  StudyPill(
-                    label: StudyLabels.stageLabel(mat.stage),
-                    background: theme.colorScheme.primaryContainer,
-                    foreground: theme.colorScheme.onPrimaryContainer,
-                  ),
-                  StudyPill(
-                    label: StudyLabels.subjectLabel(mat.subject),
-                    background: theme.colorScheme.secondaryContainer,
-                    foreground: theme.colorScheme.onSecondaryContainer,
-                  ),
-                  StudyPill(
-                    label: '共 ${coverage.total} 个重点 · 已掌握 ${coverage.mastered}',
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(999),
-                      child: LinearProgressIndicator(
-                        minHeight: 8,
-                        value: coverage.fraction,
-                        color: masteredColor,
-                        backgroundColor: theme.colorScheme.surfaceContainerHighest,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Text(
-                    '$pct%',
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: masteredColor,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  OutlinedButton.icon(
+                  TextButton(
                     onPressed: () => context.push(
-                      '/practice/flashcards?materialId=${mat.id}',
+                      '/practice/flashcards?materialId=${material.id}',
                     ),
-                    icon: const Icon(Icons.view_carousel_outlined, size: 17),
-                    label: const Text('背诵卡'),
+                    child: const Text('背诵卡'),
                   ),
-                  FilledButton.tonalIcon(
-                    onPressed: () =>
-                        context.push('/practice/quiz?materialId=${mat.id}'),
-                    icon: const Icon(Icons.fact_check_outlined, size: 17),
-                    label: const Text('AI 期末自测'),
+                  TextButton(
+                    onPressed: () => context.push(
+                      '/practice/quiz?materialId=${material.id}',
+                    ),
+                    child: const Text('期末自测'),
                   ),
                 ],
               ),

@@ -8,7 +8,6 @@ import '../../app/layout.dart';
 import '../../core/database/analytics_repository.dart';
 import '../../core/database/knowledge_repository.dart';
 import '../../core/models/study_labels.dart';
-import '../../core/widgets/study_badges.dart';
 
 class AnalyticsPage extends ConsumerWidget {
   const AnalyticsPage({super.key});
@@ -77,30 +76,23 @@ class AnalyticsPage extends ConsumerWidget {
                 child: _MetricTile(
                   label: '错题总数',
                   value: '${overview?.totalMistakes ?? 0}',
-                  accent: theme.colorScheme.primary,
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: _MetricTile(
-                  label: '错题掌握率',
-                  value: '$masteryPct%',
-                  accent: colors.mastered,
-                ),
+                child: _MetricTile(label: '错题掌握率', value: '$masteryPct%'),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: _MetricTile(
                   label: '累计复习',
                   value: '${overview?.totalAttempts ?? 0} 次',
-                  accent: theme.colorScheme.secondary,
                 ),
               ),
             ],
           ),
           const SizedBox(height: 14),
           Card(
-            color: theme.colorScheme.secondaryContainer.withValues(alpha: 0.55),
             child: Padding(
               padding: const EdgeInsets.all(18),
               child: Column(
@@ -158,31 +150,15 @@ class AnalyticsPage extends ConsumerWidget {
                       horizontal: 18,
                       vertical: 8,
                     ),
-                    title: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            item.tag.name,
-                            style: const TextStyle(fontWeight: FontWeight.w700),
-                          ),
-                        ),
-                        MasteryBadge(score: item.avgMastery),
-                      ],
-                    ),
-                    subtitle: Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
-                        children: [
-                          StudyPill(
-                            label: StudyLabels.subjectLabel(item.tag.subject),
-                          ),
-                          ExamWeightBadge(weight: item.tag.examWeight),
-                          if (item.mistakeCount > 0)
-                            StudyPill(label: '关联 ${item.mistakeCount} 道错题'),
-                        ],
-                      ),
+                    title: Text(item.tag.name),
+                    subtitle: Text(
+                      [
+                        item.tag.subject,
+                        '${StudyLabels.masteryLabel(item.avgMastery)} ${item.avgMastery}%',
+                        StudyLabels.examWeightLabel(item.tag.examWeight),
+                        if (item.mistakeCount > 0)
+                          '关联 ${item.mistakeCount} 道错题',
+                      ].join(' · '),
                     ),
                     onTap: item.tag.materialId != null
                         ? () => context.push(
@@ -194,7 +170,7 @@ class AnalyticsPage extends ConsumerWidget {
               ),
           const SizedBox(height: 20),
           Text(
-            '各学科掌握度',
+            '各分类掌握度',
             style: theme.textTheme.titleLarge?.copyWith(
               fontWeight: FontWeight.w700,
             ),
@@ -209,7 +185,7 @@ class AnalyticsPage extends ConsumerWidget {
                 ? const [
                     EmptyStudyState(
                       icon: Icons.insights_outlined,
-                      label: '保存错题并完成复习后，这里会显示各学科掌握度。',
+                      label: '保存错题并完成复习后，这里会显示各分类掌握度。',
                     ),
                   ]
                 : [
@@ -219,7 +195,7 @@ class AnalyticsPage extends ConsumerWidget {
                         child: Card(
                           child: ListTile(
                             title: Text(
-                              StudyLabels.subjectLabel(row.subject),
+                              row.subject,
                               style: const TextStyle(
                                 fontWeight: FontWeight.w600,
                               ),
@@ -279,7 +255,8 @@ class AnalyticsPage extends ConsumerWidget {
                               borderRadius: BorderRadius.circular(999),
                               child: LinearProgressIndicator(
                                 minHeight: 8,
-                                value: overview == null ||
+                                value:
+                                    overview == null ||
                                         overview.totalMistakes == 0
                                     ? 0
                                     : stat.count / overview.totalMistakes,
@@ -430,15 +407,10 @@ class AnalyticsPage extends ConsumerWidget {
 }
 
 class _MetricTile extends StatelessWidget {
-  const _MetricTile({
-    required this.label,
-    required this.value,
-    required this.accent,
-  });
+  const _MetricTile({required this.label, required this.value});
 
   final String label;
   final String value;
-  final Color accent;
 
   @override
   Widget build(BuildContext context) {
@@ -460,7 +432,6 @@ class _MetricTile extends StatelessWidget {
               value,
               style: theme.textTheme.headlineSmall?.copyWith(
                 fontWeight: FontWeight.w800,
-                color: accent,
               ),
             ),
           ],

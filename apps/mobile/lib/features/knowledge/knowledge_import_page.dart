@@ -11,6 +11,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/app_providers.dart';
 import '../../app/layout.dart';
 import '../../core/database/app_database.dart';
+import '../../core/database/category_repository.dart';
 import '../../core/models/study_labels.dart';
 import '../../core/network/gateway_client.dart';
 import '../../core/network/gateway_dtos.dart';
@@ -42,7 +43,7 @@ class KnowledgeImportPage extends ConsumerStatefulWidget {
 
 class _KnowledgeImportPageState extends ConsumerState<KnowledgeImportPage> {
   final _titleController = TextEditingController();
-  final _subjectController = TextEditingController(text: '线性代数');
+  final _subjectController = TextEditingController();
   final _outlineController = TextEditingController();
 
   String _stage = 'university';
@@ -86,7 +87,7 @@ class _KnowledgeImportPageState extends ConsumerState<KnowledgeImportPage> {
     );
     if (file == null) return;
     final bytes = await file.xFile.readAsBytes();
-    if (bytes.isEmpty) return;
+    if (bytes.isEmpty || !mounted) return;
     final content = utf8.decode(bytes, allowMalformed: true);
     final ext = (file.extension ?? 'txt').toLowerCase();
     setState(() {
@@ -124,23 +125,20 @@ class _KnowledgeImportPageState extends ConsumerState<KnowledgeImportPage> {
         ? '$subject 期末复习清单'
         : _titleController.text.trim();
     if (subject.isEmpty) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('请先填写课程或学科名称。')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('请先填写课程或选择分类。')));
       return;
     }
     if (_sourceType == OutlineSourceType.imageOutline &&
         _outlineImages.isEmpty) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('请先上传 1~5 张重点清单图片。')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('请先上传 1~5 张重点清单图片。')));
       return;
     }
     if (_sourceType != OutlineSourceType.imageOutline &&
         _outlineController.text.trim().isEmpty) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('请先粘贴或导入复习大纲内容。')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('请先粘贴或导入复习大纲内容。')));
       return;
     }
 
@@ -171,7 +169,11 @@ class _KnowledgeImportPageState extends ConsumerState<KnowledgeImportPage> {
           imagesBase64: _sourceType == OutlineSourceType.imageOutline
               ? [for (final img in _outlineImages) base64Encode(img.$1)]
               : const [],
-          existingTags: existing.map((t) => t.name).take(60).toList(),
+          existingTags: existing
+              .where((t) => t.subject == subject)
+              .map((t) => t.name)
+              .take(60)
+              .toList(),
         ),
       );
       if (!mounted) return;
@@ -191,14 +193,12 @@ class _KnowledgeImportPageState extends ConsumerState<KnowledgeImportPage> {
       });
     } on GatewayException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('AI 拆解失败：${e.message}')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('AI 拆解失败：${e.message}')));
     } on Object catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('拆解出错：$e')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('拆解出错：$e')));
     } finally {
       if (mounted) setState(() => _extracting = false);
     }
@@ -207,9 +207,9 @@ class _KnowledgeImportPageState extends ConsumerState<KnowledgeImportPage> {
   void _extractOffline() {
     final text = _outlineController.text.trim();
     if (text.isEmpty) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('请先粘贴大纲文本或导入 .md/.txt/.json 文件。')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('请先粘贴大纲文本或导入 .md/.txt/.json 文件。')),
+      );
       return;
     }
     final parsed = ref.read(bankImportParserProvider).parseOutlineOffline(text);
@@ -230,13 +230,12 @@ class _KnowledgeImportPageState extends ConsumerState<KnowledgeImportPage> {
   Future<void> _saveCourse() async {
     final chosen = _draftCards.where((c) => c.selected).toList();
     if (chosen.isEmpty) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('请至少勾选 1 条知识点后再保存。')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('请至少勾选 1 条知识点后再保存。')));
       return;
     }
     final subject = _subjectController.text.trim().isEmpty
-        ? 'other'
+        ? uncategorizedName
         : _subjectController.text.trim();
     final title = _titleController.text.trim().isEmpty
         ? '$subject 期末复习清单'
@@ -252,42 +251,56 @@ class _KnowledgeImportPageState extends ConsumerState<KnowledgeImportPage> {
         );
       }
 
+      if (!mounted) return;
       final repo = ref.read(knowledgeRepositoryProvider);
-      final material = await repo.createMaterial(
-        StudyMaterialsCompanion.insert(
-          stage: _stage,
-          subject: subject,
-          title: title,
-          sourceType: _sourceType.wire,
-          rawContent: Value(
-            _outlineController.text.trim().isEmpty
-                ? null
-                : _outlineController.text.trim(),
-          ),
-          imagePathsJson: Value(StudyLabels.encodeStringList(savedImagePaths)),
-          examDate: Value(_examDate?.toUtc()),
-        ),
-      );
-
-      for (final card in chosen) {
-        await repo.upsertTag(
-          KnowledgeTagsCompanion.insert(
-            materialId: Value(material.id),
+      final categories = ref.read(categoryRepositoryProvider);
+      final material = await ref.read(databaseProvider).transaction(() async {
+        final category = await categories.ensureCategory(subject);
+        final material = await repo.createMaterial(
+          StudyMaterialsCompanion.insert(
             stage: _stage,
-            subject: subject,
-            name: card.name,
-            normalizedName: card.name,
-            summary: Value(card.summary),
-            examWeight: Value(card.examWeight),
+            subject: category.name,
+            title: title,
+            sourceType: _sourceType.wire,
+            rawContent: Value(
+              _outlineController.text.trim().isEmpty
+                  ? null
+                  : _outlineController.text.trim(),
+            ),
+            imagePathsJson: Value(
+              StudyLabels.encodeStringList(savedImagePaths),
+            ),
+            examDate: Value(_examDate?.toUtc()),
           ),
         );
-      }
+
+        for (final card in chosen) {
+          await repo.upsertTag(
+            KnowledgeTagsCompanion.insert(
+              materialId: Value(material.id),
+              stage: _stage,
+              subject: category.name,
+              name: card.name,
+              normalizedName: card.name,
+              summary: Value(card.summary),
+              examWeight: Value(card.examWeight),
+            ),
+          );
+        }
+
+        return material;
+      });
 
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('已创建「$title」并导入 ${chosen.length} 条知识点！')),
       );
       context.pushReplacement('/knowledge/course/${material.id}');
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('暂时无法保存课程，请重试。')));
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -296,9 +309,10 @@ class _KnowledgeImportPageState extends ConsumerState<KnowledgeImportPage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final categories = ref.watch(userCategoriesProvider).value ?? const [];
     return Scaffold(
       appBar: AppBar(
-        title: const Text('导入期末复习重点 / 知识大纲'),
+        title: const Text('导入期末重点'),
         actions: [
           TextButton.icon(
             onPressed: _fillSampleOutline,
@@ -317,42 +331,33 @@ class _KnowledgeImportPageState extends ConsumerState<KnowledgeImportPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '1. 课程信息',
+                    '课程信息',
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                   const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: DropdownButtonFormField<String>(
-                          key: ValueKey('import_stage:$_stage'),
-                          initialValue: _stage,
-                          decoration: const InputDecoration(labelText: '学段'),
-                          items: [
-                            for (final s in StudyLabels.stages)
-                              DropdownMenuItem(
-                                value: s.code,
-                                child: Text(s.label),
-                              ),
-                          ],
-                          onChanged: (v) {
-                            if (v != null) setState(() => _stage = v);
-                          },
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: TextField(
-                          controller: _subjectController,
-                          decoration: const InputDecoration(
-                            labelText: '课程 / 学科名',
-                            hintText: '如：线性代数 / 马原 / 数学',
-                          ),
-                        ),
-                      ),
-                    ],
+                  TextField(
+                    controller: _subjectController,
+                    decoration: InputDecoration(
+                      labelText: '课程或分类',
+                      hintText: '选择已有分类，或输入新名称',
+                      suffixIcon: categories.isEmpty
+                          ? null
+                          : PopupMenuButton<String>(
+                              tooltip: '选用已有分类',
+                              icon: const Icon(Icons.arrow_drop_down),
+                              onSelected: (name) =>
+                                  _subjectController.text = name,
+                              itemBuilder: (_) => [
+                                for (final category in categories)
+                                  PopupMenuItem(
+                                    value: category.name,
+                                    child: Text(category.name),
+                                  ),
+                              ],
+                            ),
+                    ),
                   ),
                   const SizedBox(height: 12),
                   TextField(
@@ -394,6 +399,27 @@ class _KnowledgeImportPageState extends ConsumerState<KnowledgeImportPage> {
                       ),
                     ],
                   ),
+                  ExpansionTile(
+                    tilePadding: EdgeInsets.zero,
+                    title: Text('学段（可选）', style: theme.textTheme.bodySmall),
+                    children: [
+                      DropdownButtonFormField<String>(
+                        key: ValueKey('import_stage:$_stage'),
+                        initialValue: _stage,
+                        decoration: const InputDecoration(labelText: '学段'),
+                        items: [
+                          for (final stage in StudyLabels.stages)
+                            DropdownMenuItem(
+                              value: stage.code,
+                              child: Text(stage.label),
+                            ),
+                        ],
+                        onChanged: (value) {
+                          if (value != null) setState(() => _stage = value);
+                        },
+                      ),
+                    ],
+                  ),
                 ],
               ),
             ),
@@ -406,7 +432,7 @@ class _KnowledgeImportPageState extends ConsumerState<KnowledgeImportPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '2. 导入内容（文本大纲 / 文件 / 重点清单照片）',
+                    '复习大纲',
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w700,
                     ),
@@ -424,9 +450,7 @@ class _KnowledgeImportPageState extends ConsumerState<KnowledgeImportPage> {
                       OutlinedButton.icon(
                         onPressed: _pickOutlineImages,
                         icon: const Icon(Icons.photo_library_outlined),
-                        label: Text(
-                          '上传重点图 (${_outlineImages.length}/5)',
-                        ),
+                        label: Text('上传重点图 (${_outlineImages.length}/5)'),
                       ),
                     ],
                   ),
@@ -482,8 +506,7 @@ class _KnowledgeImportPageState extends ConsumerState<KnowledgeImportPage> {
                     maxLines: 7,
                     decoration: const InputDecoration(
                       labelText: '直接粘贴老师发的复习大纲、笔记或重点清单',
-                      hintText:
-                          '支持 Markdown 列表或普通段落，例如：\n# 第一章 极限\n- 洛必达法则（必考）：适用于 0/0 或 ∞/∞ 未定式...',
+                      hintText: '支持 Markdown 列表或普通段落，例如：\n# 第一章 极限\n- 洛必达法则（必考）：适用于 0/0 或 ∞/∞ 未定式...',
                     ),
                   ),
                   const SizedBox(height: 14),
@@ -527,11 +550,13 @@ class _KnowledgeImportPageState extends ConsumerState<KnowledgeImportPage> {
           ),
           if (_draftCards.isNotEmpty) ...[
             const SizedBox(height: 16),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            Wrap(
+              spacing: 12,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Text(
-                  '3. 预览并勾选要保存的知识点 (${_draftCards.where((c) => c.selected).length}/${_draftCards.length})',
+                  '选择知识点 (${_draftCards.where((c) => c.selected).length}/${_draftCards.length})',
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w700,
                   ),

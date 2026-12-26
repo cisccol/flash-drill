@@ -34,6 +34,15 @@ mixin QuestionColumns on Table {
   TextColumn get figureImagePath => text().nullable()();
 }
 
+@TableIndex.sql(
+  'CREATE UNIQUE INDEX user_categories_active_name '
+  'ON user_categories (name) WHERE deleted_at IS NULL',
+)
+class UserCategories extends Table with EntityColumns {
+  TextColumn get name => text()();
+  IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+}
+
 class StudyMaterials extends Table with EntityColumns {
   TextColumn get stage => text()();
   TextColumn get subject => text()();
@@ -47,7 +56,6 @@ class StudyMaterials extends Table with EntityColumns {
 @TableIndex(
   name: 'knowledge_tags_subject_name',
   columns: {#subject, #normalizedName},
-  unique: true,
 )
 @TableIndex(
   name: 'knowledge_tags_material_weight',

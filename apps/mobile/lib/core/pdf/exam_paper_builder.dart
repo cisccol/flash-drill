@@ -123,7 +123,7 @@ class ExamPaperBuilder {
         buffer.writeln('<div class="question">');
         buffer.writeln(
           '<div class="q-head"><span>第 ${i + 1} 题</span>'
-          '<span class="badge">${_escape(StudyLabels.subjectLabel(m.subject))}</span>'
+          '<span class="badge">${_escape(m.subject)}</span>'
           '<span class="badge">${_escape(StudyLabels.questionTypeLabel(m.questionType))}</span>'
           '<span class="badge">难度 ${m.difficulty}</span></div>',
         );

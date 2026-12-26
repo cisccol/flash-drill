@@ -419,7 +419,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                           final ok = await showStudyConfirmDialog(
                             context,
                             title: '清空全部本地学习数据？',
-                            message: '该操作会删除本地所有错题、课程清单、题库与复习记录，且不可撤销。',
+                            message: '该操作会删除本地分类、错题、课程清单、题库和复习记录，且不可撤销。',
                             confirmLabel: '确认清空',
                             destructive: true,
                           );

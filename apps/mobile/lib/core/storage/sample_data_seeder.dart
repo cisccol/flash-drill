@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 
 import '../database/app_database.dart';
+import '../database/category_repository.dart';
 import '../database/knowledge_repository.dart';
 import '../database/mistake_repository.dart';
 import '../database/question_bank_repository.dart';
@@ -32,31 +33,30 @@ class SampleDataSeeder {
 
   Future<void> clearAllData() async {
     await db.transaction(() async {
-      await db.customStatement('PRAGMA foreign_keys = OFF');
-      try {
-        await db.delete(db.practiceAttempts).go();
-        await db.delete(db.practiceSessions).go();
-        await db.delete(db.questionTags).go();
-        await db.delete(db.questions).go();
-        await db.delete(db.importBatches).go();
-        await db.delete(db.mistakeTags).go();
-        await db.delete(db.mistakes).go();
-        await db.delete(db.knowledgeTags).go();
-        await db.delete(db.studyMaterials).go();
-        await db.delete(db.achievements).go();
-      } finally {
-        await db.customStatement('PRAGMA foreign_keys = ON');
-      }
+      await db.customStatement('PRAGMA defer_foreign_keys = ON');
+      await db.delete(db.practiceAttempts).go();
+      await db.delete(db.practiceSessions).go();
+      await db.delete(db.questionTags).go();
+      await db.delete(db.questions).go();
+      await db.delete(db.importBatches).go();
+      await db.delete(db.mistakeTags).go();
+      await db.delete(db.mistakes).go();
+      await db.delete(db.knowledgeTags).go();
+      await db.delete(db.studyMaterials).go();
+      await db.delete(db.achievements).go();
+      await db.delete(db.userCategories).go();
       await db.seedDefaultAchievements();
     });
   }
 
-  Future<int> seedDemoData() async {
+  Future<int> seedDemoData() => db.transaction(() async {
     final existingCourses = await knowledge.coverage();
-    if (existingCourses.any(
-      (c) => c.material.title == '高等数学（上）期末冲刺重点',
-    )) {
+    if (existingCourses.any((c) => c.material.title == '高等数学（上）期末冲刺重点')) {
       return 0;
+    }
+    final categories = DriftCategoryRepository(db);
+    for (final name in ['数学', '物理', '高等数学上', '数据结构']) {
+      await categories.ensureCategory(name);
     }
     final now = DateTime.now().toUtc();
     var createdItems = 0;
@@ -102,15 +102,13 @@ $$\lim_{x \to a}\frac{f(x)}{g(x)} = \lim_{x \to a}\frac{f'(x)}{g'(x)}$$
         subject: '高等数学上',
         name: '泰勒展开求极限',
         normalizedName: '泰勒展开求极限',
-        summary: const Value(
-          r'''常见麦克劳林展开（$x \to 0$）：
+        summary: const Value(r'''常见麦克劳林展开（$x \to 0$）：
 - $\sin x = x - \frac{x^3}{6} + o(x^3)$
 - $\cos x = 1 - \frac{x^2}{2} + \frac{x^4}{24} + o(x^4)$
 - $e^x = 1 + x + \frac{x^2}{2} + \frac{x^3}{6} + o(x^3)$
 - $\ln(1+x) = x - \frac{x^2}{2} + \frac{x^3}{3} + o(x^3)$
 
-**口诀**：加减消项用泰勒，展开到上下同阶即可！''',
-        ),
+**口诀**：加减消项用泰勒，展开到上下同阶即可！'''),
         examWeight: const Value(3),
         masteryScore: const Value(35),
         nextReviewAt: Value(now.subtract(const Duration(hours: 2))),
@@ -124,13 +122,11 @@ $$\lim_{x \to a}\frac{f(x)}{g(x)} = \lim_{x \to a}\frac{f'(x)}{g'(x)}$$
         subject: '高等数学上',
         name: '变上限积分求导',
         normalizedName: '变上限积分求导',
-        summary: const Value(
-          r'''设 $\Phi(x) = \int_{\varphi_1(x)}^{\varphi_2(x)} f(t)\,dt$，若 $f$ 连续且上下限可导，则：
+        summary: const Value(r'''设 $\Phi(x) = \int_{\varphi_1(x)}^{\varphi_2(x)} f(t)\,dt$，若 $f$ 连续且上下限可导，则：
 
 $$\Phi'(x) = f(\varphi_2(x))\varphi_2'(x) - f(\varphi_1(x))\varphi_1'(x)$$
 
-**高频考法**：常与洛必达法则结合考 $\frac{0}{0}$ 极限，注意被积函数里若含 $x$ 需先换元提出。''',
-        ),
+**高频考法**：常与洛必达法则结合考 $\frac{0}{0}$ 极限，注意被积函数里若含 $x$ 需先换元提出。'''),
         examWeight: const Value(3),
         masteryScore: const Value(50),
         nextReviewAt: Value(now.subtract(const Duration(hours: 1))),
@@ -144,11 +140,9 @@ $$\Phi'(x) = f(\varphi_2(x))\varphi_2'(x) - f(\varphi_1(x))\varphi_1'(x)$$
         subject: '高等数学上',
         name: '分部积分法',
         normalizedName: '分部积分法',
-        summary: const Value(
-          r'''公式：$\int u\,dv = uv - \int v\,du$。
+        summary: const Value(r'''公式：$\int u\,dv = uv - \int v\,du$。
 
-凑微分顺序口诀：**反对幂指三**（反三角、对数留作 $u$，三角、指数优先凑进 $dv$）。''',
-        ),
+凑微分顺序口诀：**反对幂指三**（反三角、对数留作 $u$，三角、指数优先凑进 $dv$）。'''),
         examWeight: const Value(2),
         masteryScore: const Value(90),
         nextReviewAt: Value(now.add(const Duration(days: 5))),
@@ -176,12 +170,10 @@ $$\Phi'(x) = f(\varphi_2(x))\varphi_2'(x) - f(\varphi_1(x))\varphi_1'(x)$$
         subject: '数据结构',
         name: 'Dijkstra 最短路径',
         normalizedName: 'dijkstra最短路径',
-        summary: const Value(
-          r'''求**非负权图**单源最短路径的贪心算法。
+        summary: const Value(r'''求**非负权图**单源最短路径的贪心算法。
 - 朴素邻接矩阵实现：$O(V^2)$
 - 最小堆 + 邻接表实现：$O((V + E)\log V)$
-- **致命坑点**：存在**负权边**时不能保证正确，需改用 Bellman-Ford 或 SPFA。''',
-        ),
+- **致命坑点**：存在**负权边**时不能保证正确，需改用 Bellman-Ford 或 SPFA。'''),
         examWeight: const Value(3),
         masteryScore: const Value(40),
         nextReviewAt: Value(now.subtract(const Duration(hours: 3))),
@@ -195,10 +187,8 @@ $$\Phi'(x) = f(\varphi_2(x))\varphi_2'(x) - f(\varphi_1(x))\varphi_1'(x)$$
         subject: '数据结构',
         name: '快排与归并排序对比',
         normalizedName: '快排与归并排序对比',
-        summary: const Value(
-          r'''- **快速排序**：平均 $O(n\log n)$，最坏（基本有序时）$O(n^2)$，空间 $O(\log n)$，**不稳定**。
-- **归并排序**：最好/平均/最坏均为 $O(n\log n)$，需要 $O(n)$ 辅助空间，**稳定**，适合外部排序。''',
-        ),
+        summary: const Value(r'''- **快速排序**：平均 $O(n\log n)$，最坏（基本有序时）$O(n^2)$，空间 $O(\log n)$，**不稳定**。
+- **归并排序**：最好/平均/最坏均为 $O(n\log n)$，需要 $O(n)$ 辅助空间，**稳定**，适合外部排序。'''),
         examWeight: const Value(3),
         masteryScore: const Value(82),
         nextReviewAt: Value(now.add(const Duration(days: 4))),
@@ -226,7 +216,7 @@ $$\Phi'(x) = f(\varphi_2(x))\varphi_2'(x) - f(\varphi_1(x))\varphi_1'(x)$$
     final quadratic = await knowledge.upsertTag(
       KnowledgeTagsCompanion.insert(
         stage: 'junior_high',
-        subject: 'math',
+        subject: '数学',
         name: '二次函数最值与配方法',
         normalizedName: '二次函数最值与配方法',
         summary: const Value(
@@ -241,7 +231,7 @@ $$\Phi'(x) = f(\varphi_2(x))\varphi_2'(x) - f(\varphi_1(x))\varphi_1'(x)$$
     final vieta = await knowledge.upsertTag(
       KnowledgeTagsCompanion.insert(
         stage: 'junior_high',
-        subject: 'math',
+        subject: '数学',
         name: '一元二次方程韦达定理',
         normalizedName: '一元二次方程韦达定理',
         summary: const Value(
@@ -256,7 +246,7 @@ $$\Phi'(x) = f(\varphi_2(x))\varphi_2'(x) - f(\varphi_1(x))\varphi_1'(x)$$
     final newton = await knowledge.upsertTag(
       KnowledgeTagsCompanion.insert(
         stage: 'senior_high',
-        subject: 'physics',
+        subject: '物理',
         name: '牛顿第二定律斜面模型',
         normalizedName: '牛顿第二定律斜面模型',
         summary: const Value(
@@ -272,7 +262,7 @@ $$\Phi'(x) = f(\varphi_2(x))\varphi_2'(x) - f(\varphi_1(x))\varphi_1'(x)$$
     final m1 = await mistakes.create(
       MistakesCompanion.insert(
         stage: 'junior_high',
-        subject: 'math',
+        subject: '数学',
         chapterNote: const Value('九年级上·二次函数'),
         questionType: 'single_choice',
         difficulty: 3,
@@ -304,20 +294,17 @@ $$\Phi'(x) = f(\varphi_2(x))\varphi_2'(x) - f(\varphi_1(x))\varphi_1'(x)$$
     final m2 = await mistakes.create(
       MistakesCompanion.insert(
         stage: 'junior_high',
-        subject: 'math',
+        subject: '数学',
         chapterNote: const Value('九年级上·一元二次方程'),
         questionType: 'short_answer',
         difficulty: 3,
-        stem:
-            r'已知关于 $x$ 的方程 $x^2 - (2k + 1)x + k^2 = 0$ 有两个实数根 $x_1, x_2$，且满足 $x_1^2 + x_2^2 = 17$，求实数 $k$ 的值。',
+        stem: r'已知关于 $x$ 的方程 $x^2 - (2k + 1)x + k^2 = 0$ 有两个实数根 $x_1, x_2$，且满足 $x_1^2 + x_2^2 = 17$，求实数 $k$ 的值。',
         answer: const Value(r'$k = 2$'),
-        analysis: const Value(
-          r'''由韦达定理：$x_1 + x_2 = 2k + 1$，$x_1 x_2 = k^2$。
+        analysis: const Value(r'''由韦达定理：$x_1 + x_2 = 2k + 1$，$x_1 x_2 = k^2$。
 则 $x_1^2 + x_2^2 = (x_1 + x_2)^2 - 2x_1 x_2 = (2k+1)^2 - 2k^2 = 2k^2 + 4k + 1 = 17$，
 解得 $k = 2$ 或 $k = -4$。
 检验判别式 $\Delta = (2k+1)^2 - 4k^2 = 4k + 1 \ge 0 \Rightarrow k \ge -\frac{1}{4}$，
-故舍去 $k = -4$，最终 **$k = 2$**。''',
-        ),
+故舍去 $k = -4$，最终 **$k = 2$**。'''),
         errorReasonType: const Value('reading'),
         errorNote: const Value('每次用完韦达定理都忘记检验判别式 Δ ≥ 0，把增根 -4 留下来了！'),
         masteryScore: const Value(80),
@@ -331,12 +318,11 @@ $$\Phi'(x) = f(\varphi_2(x))\varphi_2'(x) - f(\varphi_1(x))\varphi_1'(x)$$
     final m3 = await mistakes.create(
       MistakesCompanion.insert(
         stage: 'senior_high',
-        subject: 'physics',
+        subject: '物理',
         chapterNote: const Value('必修一·牛顿运动定律'),
         questionType: 'single_choice',
         difficulty: 3,
-        stem:
-            r'质量为 $m$ 的物块以初速度 $v_0$ 冲上倾角为 $30^\circ$ 的粗糙固定斜面，动摩擦因数为 $\mu = \frac{\sqrt{3}}{6}$，重力加速度为 $g$。物块上滑过程中的加速度大小为多少？',
+        stem: r'质量为 $m$ 的物块以初速度 $v_0$ 冲上倾角为 $30^\circ$ 的粗糙固定斜面，动摩擦因数为 $\mu = \frac{\sqrt{3}}{6}$，重力加速度为 $g$。物块上滑过程中的加速度大小为多少？',
         optionsJson: Value(
           jsonEncode([
             r'$\frac{1}{4}g$',
@@ -346,13 +332,11 @@ $$\Phi'(x) = f(\varphi_2(x))\varphi_2'(x) - f(\varphi_1(x))\varphi_1'(x)$$
           ]),
         ),
         answer: const Value('C'),
-        analysis: const Value(
-          r'''物块**上滑**时，滑动摩擦力方向沿斜面向下，与重力沿斜面向下的分力同向：
+        analysis: const Value(r'''物块**上滑**时，滑动摩擦力方向沿斜面向下，与重力沿斜面向下的分力同向：
 
 $$a = g(\sin 30^\circ + \mu\cos 30^\circ) = g\left(\frac{1}{2} + \frac{\sqrt{3}}{6}\cdot\frac{\sqrt{3}}{2}\right) = \frac{3}{4}g$$
 
-选 **C**。''',
-        ),
+选 **C**。'''),
         errorReasonType: const Value('concept'),
         errorNote: const Value('把上滑当成下滑用了减号，算成了 g/4。'),
         masteryScore: const Value(40),
@@ -420,7 +404,7 @@ $$a = g(\sin 30^\circ + \mu\cos 30^\circ) = g\left(\frac{1}{2} + \frac{\sqrt{3}}
           QuestionsCompanion.insert(
             sourceType: QuestionOrigin.imported.wire,
             stage: 'junior_high',
-            subject: 'math',
+            subject: '数学',
             questionType: 'single_choice',
             difficulty: 3,
             stem: r'二次函数 $y = -x^2 + 2x + 3$ 在区间 $[-1, 2]$ 上的最大值和最小值分别是？',
@@ -443,11 +427,10 @@ $$a = g(\sin 30^\circ + \mu\cos 30^\circ) = g\left(\frac{1}{2} + \frac{\sqrt{3}}
           QuestionsCompanion.insert(
             sourceType: QuestionOrigin.imported.wire,
             stage: 'senior_high',
-            subject: 'physics',
+            subject: '物理',
             questionType: 'single_choice',
             difficulty: 3,
-            stem:
-                r'一物体沿倾角 $37^\circ$ 的粗糙斜面由静止下滑，已知 $\sin 37^\circ = 0.6, \cos 37^\circ = 0.8$，动摩擦因数 $\mu = 0.25$，$g = 10\,\text{m/s}^2$，求下滑加速度大小。',
+            stem: r'一物体沿倾角 $37^\circ$ 的粗糙斜面由静止下滑，已知 $\sin 37^\circ = 0.6, \cos 37^\circ = 0.8$，动摩擦因数 $\mu = 0.25$，$g = 10\,\text{m/s}^2$，求下滑加速度大小。',
             optionsJson: Value(
               jsonEncode([
                 r'$2\,\text{m/s}^2$',
@@ -537,13 +520,11 @@ $$a = g(\sin 30^\circ + \mu\cos 30^\circ) = g\left(\frac{1}{2} + \frac{\sqrt{3}}
           sourceType: QuestionOrigin.aiVariant.wire,
           sourceMistakeId: Value(m1.id),
           stage: 'junior_high',
-          subject: 'math',
+          subject: '数学',
           questionType: 'single_choice',
           difficulty: 3,
           stem: r'已知抛物线 $y = 2x^2 - 8x + 9$ 在区间 $[1, 4]$ 上，其最小值与最大值之差为多少？',
-          optionsJson: Value(
-            jsonEncode([r'$4$', r'$6$', r'$8$', r'$10$']),
-          ),
+          optionsJson: Value(jsonEncode([r'$4$', r'$6$', r'$8$', r'$10$'])),
           answer: const Value('C'),
           analysis: const Value(
             r'配方得 $y = 2(x - 2)^2 + 1$，对称轴 $x = 2 \in [1, 4]$。最小值 $f(2) = 1$，端点 $f(1) = 3, f(4) = 9$，最大值 $9$，差为 $9 - 1 = 8$。选 **C**。',
@@ -565,10 +546,8 @@ $$a = g(\sin 30^\circ + \mu\cos 30^\circ) = g\left(\frac{1}{2} + \frac{\sqrt{3}}
           difficulty: 3,
           stem: r"设 $F(x) = \int_0^{x^2} \cos(t^2)\,dt$，求导数 $F'(x)$。",
           answer: const Value(r'$2x\cos(x^4)$'),
-          analysis: const Value(
-            r'''由变上限积分求导与复合函数链式法则：
-$F'(x) = \cos((x^2)^2) \cdot (x^2)' = 2x\cos(x^4)$。''',
-          ),
+          analysis: const Value(r'''由变上限积分求导与复合函数链式法则：
+$F'(x) = \cos((x^2)^2) \cdot (x^2)' = 2x\cos(x^4)$。'''),
           aiModelUsed: const Value('deepseek-flash'),
         ),
         tagIds: {integralDeriv.id},
@@ -583,5 +562,5 @@ $F'(x) = \cos((x^2)^2) \cdot (x^2)' = 2x\cos(x^4)$。''',
       return createdItems;
     }
     return createdItems;
-  }
+  });
 }

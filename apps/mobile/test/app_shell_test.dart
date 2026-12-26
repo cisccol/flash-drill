@@ -48,9 +48,23 @@ void main() {
         await tester.tap(tab('错题本'));
         await tester.pumpAndSettle();
         expect(find.text('错题列表'), findsOneWidget);
+        expect(find.text('搜索错题、解析或笔记…'), findsOneWidget);
+        expect(find.text('全部学段'), findsNothing);
+        expect(find.text('导出试卷'), findsNothing);
+        await tester.tap(find.byTooltip('更多'));
+        await tester.pumpAndSettle();
+        for (final item in ['管理分类', '导出试卷', '题库管理', '合并重复标签']) {
+          expect(find.text(item), findsOneWidget);
+        }
+        await tester.tap(find.text('管理分类'));
+        await tester.pumpAndSettle();
+        expect(find.byType(ReorderableListView), findsOneWidget);
+        expect(find.text('还没有分类。'), findsOneWidget);
+        await tester.tap(find.byType(BackButton));
+        await tester.pumpAndSettle();
         await tester.tap(find.text('课程知识清单'));
         await tester.pumpAndSettle();
-        expect(find.text('还没有课程知识清单。'), findsOneWidget);
+        expect(find.text('导入复习大纲，生成背诵卡与期末自测。'), findsOneWidget);
 
         await tester.tap(tab('刷题'));
         await tester.pumpAndSettle();
@@ -72,7 +86,7 @@ void main() {
 
         await tester.tap(tab('错题本'));
         await tester.pumpAndSettle();
-        expect(find.text('还没有课程知识清单。'), findsOneWidget);
+        expect(find.text('导入复习大纲，生成背诵卡与期末自测。'), findsOneWidget);
         await tester.tap(tab('首页'));
         await tester.pumpAndSettle();
         await tester.tap(find.byTooltip('设置'));

@@ -8,6 +8,7 @@ import '../features/capture/capture_mistake_page.dart';
 import '../features/home/home_page.dart';
 import '../features/knowledge/course_detail_page.dart';
 import '../features/knowledge/knowledge_import_page.dart';
+import '../features/mistakes/category_manage_page.dart';
 import '../features/mistakes/mistake_detail_page.dart';
 import '../features/mistakes/mistakes_page.dart';
 import '../features/practice/flashcard_review_page.dart';
@@ -102,6 +103,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/knowledge/course/:id',
         builder: (_, state) =>
             CourseDetailPage(materialId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/categories',
+        builder: (_, _) => const CategoryManagePage(),
       ),
       GoRoute(path: '/bank', builder: (_, _) => const QuestionBankPage()),
       GoRoute(path: '/settings', builder: (_, _) => const SettingsPage()),

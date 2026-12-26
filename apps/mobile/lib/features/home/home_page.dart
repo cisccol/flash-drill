@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import '../../app/app_providers.dart';
 import '../../app/app_theme.dart';
 import '../../app/layout.dart';
-import '../../core/widgets/study_badges.dart';
 
 class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});
@@ -23,9 +22,7 @@ class _HomePageState extends ConsumerState<HomePage> {
       await ref.read(sampleDataSeederProvider).seedDemoData();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('已加载多学科示例（初中数学、高中物理、大学高数与数据结构期末重点）！'),
-        ),
+        const SnackBar(content: Text('已加载多学科示例（初中数学、高中物理、大学高数与数据结构期末重点）！')),
       );
     } finally {
       if (mounted) setState(() => _seeding = false);
@@ -66,7 +63,7 @@ class _HomePageState extends ConsumerState<HomePage> {
       body: StudyList(
         children: [
           Card(
-            color: theme.colorScheme.primaryContainer,
+            color: theme.colorScheme.surfaceContainerLow,
             child: Padding(
               padding: const EdgeInsets.all(22),
               child: Column(
@@ -119,9 +116,6 @@ class _HomePageState extends ConsumerState<HomePage> {
           if (isEmpty) ...[
             const SizedBox(height: 14),
             Card(
-              color: theme.colorScheme.secondaryContainer.withValues(
-                alpha: 0.65,
-              ),
               child: Padding(
                 padding: const EdgeInsets.all(18),
                 child: Column(
@@ -135,7 +129,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                         ),
                         const SizedBox(width: 8),
                         Text(
-                          '快速体验完整效果',
+                          '体验示例',
                           style: theme.textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.w700,
                           ),
@@ -144,7 +138,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      '首次打开还是空的？一键载入内置示例数据（包含初中数学、高中物理、大学《高等数学上》与《数据结构》期末重点清单及题库），马上体验刷题、翻翻卡、学情和试卷导出！',
+                      '载入数学、物理和大学期末复习示例，体验错题、背诵卡与题库。',
                       style: theme.textTheme.bodySmall,
                     ),
                     const SizedBox(height: 12),
@@ -217,32 +211,29 @@ class _HomePageState extends ConsumerState<HomePage> {
                 child: Card(
                   child: InkWell(
                     borderRadius: BorderRadius.circular(22),
-                    onTap: () => context.push(
-                      '/knowledge/course/${course.material.id}',
-                    ),
+                    onTap: () =>
+                        context.push('/knowledge/course/${course.material.id}'),
                     child: Padding(
                       padding: const EdgeInsets.all(16),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  course.material.title,
-                                  style: theme.textTheme.titleSmall?.copyWith(
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                              if (course.material.examDate case final d?)
-                                StudyPill(
-                                  label:
-                                      '剩 ${d.difference(now).inDays.clamp(0, 999)} 天',
-                                  background: const Color(0xfffde8ed),
-                                  foreground: const Color(0xffa44359),
-                                ),
-                            ],
+                          Text(
+                            course.material.title,
+                            style: theme.textTheme.titleSmall,
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            [
+                              course.material.subject,
+                              if (course.material.examDate case final date?)
+                                date.isBefore(now)
+                                    ? '已过考试日'
+                                    : '距考试 ${date.difference(now).inDays} 天',
+                            ].join(' · '),
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
                           ),
                           const SizedBox(height: 10),
                           Row(
@@ -254,8 +245,9 @@ class _HomePageState extends ConsumerState<HomePage> {
                                     minHeight: 7,
                                     value: course.fraction,
                                     color: colors.mastered,
-                                    backgroundColor:
-                                        theme.colorScheme.surfaceContainerHighest,
+                                    backgroundColor: theme
+                                        .colorScheme
+                                        .surfaceContainerHighest,
                                   ),
                                 ),
                               ),

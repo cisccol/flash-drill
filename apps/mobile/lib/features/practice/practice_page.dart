@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/app_providers.dart';
 import '../../app/layout.dart';
-import '../../core/widgets/study_badges.dart';
 
 enum PracticeView {
   today(
@@ -19,12 +18,7 @@ enum PracticeView {
     '优先匹配自有题库与缓存题，不足时一键 AI 生成变式',
     Icons.layers_outlined,
   ),
-  quiz(
-    'quiz',
-    '期末知识点自测',
-    '勾选课程重点定向刷题，答错自动收录到错题本',
-    Icons.fact_check_outlined,
-  ),
+  quiz('quiz', '期末知识点自测', '勾选课程重点定向刷题，答错自动收录到错题本', Icons.fact_check_outlined),
   flashcards(
     'flashcards',
     '知识点背诵卡',
@@ -55,7 +49,7 @@ class PracticePage extends ConsumerWidget {
         .where((m) => m.nextReviewAt == null || !m.nextReviewAt!.isAfter(now))
         .length;
 
-    String badgeFor(PracticeView mode) => switch (mode) {
+    String summaryFor(PracticeView mode) => switch (mode) {
       PracticeView.today => '$dueMistakes 道待复习',
       PracticeView.similar => '${mistakes.length} 道错题可选',
       PracticeView.quiz => '${courses.length} 门课程重点',
@@ -77,44 +71,27 @@ class PracticePage extends ConsumerWidget {
                     padding: const EdgeInsets.all(18),
                     child: Row(
                       children: [
-                        Container(
-                          width: 48,
-                          height: 48,
-                          decoration: BoxDecoration(
-                            color: theme.colorScheme.primaryContainer,
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          child: Icon(
-                            mode.icon,
-                            color: theme.colorScheme.primary,
-                          ),
-                        ),
+                        Icon(mode.icon, color: theme.colorScheme.primary),
                         const SizedBox(width: 14),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Row(
-                                children: [
-                                  Text(
-                                    mode.label,
-                                    style: theme.textTheme.titleMedium
-                                        ?.copyWith(fontWeight: FontWeight.w700),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  StudyPill(
-                                    label: badgeFor(mode),
-                                    background:
-                                        theme.colorScheme.secondaryContainer,
-                                    foreground:
-                                        theme.colorScheme.onSecondaryContainer,
-                                  ),
-                                ],
+                              Text(
+                                mode.label,
+                                style: theme.textTheme.titleMedium,
                               ),
                               const SizedBox(height: 4),
                               Text(
                                 mode.subtitle,
                                 style: theme.textTheme.bodySmall?.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                summaryFor(mode),
+                                style: theme.textTheme.labelMedium?.copyWith(
                                   color: theme.colorScheme.onSurfaceVariant,
                                 ),
                               ),
@@ -140,7 +117,9 @@ class PracticePage extends ConsumerWidget {
                 color: theme.colorScheme.secondary,
               ),
               title: const Text('题库与 AI 缓存管理'),
-              subtitle: Text('当前本地共 ${bankQuestions.length} 道练习题（支持导入 Excel / JSON）'),
+              subtitle: Text(
+                '当前本地共 ${bankQuestions.length} 道练习题（支持导入 Excel / JSON）',
+              ),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => context.push('/bank'),
             ),

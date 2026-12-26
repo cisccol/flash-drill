@@ -1,12 +1,14 @@
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
+import 'category_repository.dart';
 import 'tables.dart';
 
 part 'app_database.g.dart';
 
 @DriftDatabase(
   tables: [
+    UserCategories,
     StudyMaterials,
     KnowledgeTags,
     Mistakes,
@@ -34,10 +36,22 @@ class AppDatabase extends _$AppDatabase {
       );
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
+    onUpgrade: (migrator, from, _) async {
+      if (from < 2) {
+        await transaction(() async {
+          await migrator.createTable(userCategories);
+          await migrator.createIndex(userCategoriesActiveName);
+          // Category moves can place distinct course cards under the same name.
+          await customStatement('DROP INDEX knowledge_tags_subject_name');
+          await migrator.createIndex(knowledgeTagsSubjectName);
+          await DriftCategoryRepository(this).importLegacySubjects();
+        });
+      }
+    },
     beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),
     onCreate: (migrator) async {
       await migrator.createAll();
@@ -74,30 +88,26 @@ class AppDatabase extends _$AppDatabase {
 
   Future<void> seedDefaultAchievements() async {
     await batch(
-      (batch) => batch.insertAll(
-        achievements,
-        [
-          AchievementsCompanion.insert(
-            code: 'first_review',
-            title: '整理第一道错题',
-            description: '完成一次错题复习。',
-            target: 1,
-          ),
-          AchievementsCompanion.insert(
-            code: 'recall_five',
-            title: '温习五张卡片',
-            description: '累计完成五次知识点背诵。',
-            target: 5,
-          ),
-          AchievementsCompanion.insert(
-            code: 'finish_first_quiz',
-            title: '完成一次自测',
-            description: '完成一组期末知识点自测。',
-            target: 1,
-          ),
-        ],
-        mode: InsertMode.insertOrIgnore,
-      ),
+      (batch) => batch.insertAll(achievements, [
+        AchievementsCompanion.insert(
+          code: 'first_review',
+          title: '整理第一道错题',
+          description: '完成一次错题复习。',
+          target: 1,
+        ),
+        AchievementsCompanion.insert(
+          code: 'recall_five',
+          title: '温习五张卡片',
+          description: '累计完成五次知识点背诵。',
+          target: 5,
+        ),
+        AchievementsCompanion.insert(
+          code: 'finish_first_quiz',
+          title: '完成一次自测',
+          description: '完成一组期末知识点自测。',
+          target: 1,
+        ),
+      ], mode: InsertMode.insertOrIgnore),
     );
   }
 }

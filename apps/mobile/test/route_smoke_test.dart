@@ -75,10 +75,7 @@ void main() {
         await tester.tap(tab('错题本'));
         await tester.pumpAndSettle();
         final mistakeCard = find
-            .descendant(
-              of: find.byType(Card),
-              matching: find.byType(InkWell),
-            )
+            .descendant(of: find.byType(Card), matching: find.byType(InkWell))
             .first;
         await tester.tap(mistakeCard);
         await tester.pumpAndSettle();
@@ -99,7 +96,7 @@ void main() {
         // 4. From Courses view -> AI 期末自测
         await tester.tap(find.text('课程知识清单'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('AI 期末自测').first);
+        await tester.tap(find.text('期末自测').first);
         await tester.pumpAndSettle();
         expect(find.text('1. 选择备考课程与重点'), findsOneWidget);
         await tester.tap(find.byType(BackButton));
@@ -117,28 +114,49 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text('全部'));
         await tester.pumpAndSettle();
-        expect(find.text('大学生期末 / 课程重点复习清单'), findsOneWidget);
+        expect(find.text('高等数学（上）期末冲刺重点'), findsOneWidget);
 
         // 7. Capture / Edit mistake dropdown reflects loaded stage & questionType
         await tester.tap(find.text('错题列表'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('大学 / 考试').first);
+        await tester.tap(find.widgetWithText(ChoiceChip, '高等数学上'));
         await tester.pumpAndSettle();
         await tester.tap(
-          find.descendant(of: find.byType(Card), matching: find.byType(InkWell)).first,
+          find
+              .descendant(of: find.byType(Card), matching: find.byType(InkWell))
+              .first,
         );
         await tester.pumpAndSettle();
         await tester.tap(find.byTooltip('编辑'));
         await tester.pumpAndSettle();
         expect(find.text('编辑错题'), findsOneWidget);
-        expect(find.text('大学 / 考试'), findsOneWidget);
+        expect(
+          tester
+              .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, '高等数学上'))
+              .selected,
+          isTrue,
+        );
+        expect(find.text('学段（可选）'), findsNothing);
+        final captureScroll = find.byType(Scrollable).first;
+        final more = find.text('更多选项（题型、难度、标签、错因）');
+        await tester.scrollUntilVisible(
+          more.hitTestable(),
+          180,
+          scrollable: captureScroll,
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(more);
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('学段（可选）:university')), findsOneWidget);
         await tester.tap(find.byType(BackButton));
         await tester.pumpAndSettle();
         await tester.tap(find.byType(BackButton));
         await tester.pumpAndSettle();
 
         // 8. Question bank route opens cleanly
-        await tester.tap(find.byTooltip('题库管理'));
+        await tester.tap(find.byTooltip('更多'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('题库管理'));
         await tester.pumpAndSettle();
         expect(find.text('题库与 AI 缓存管理'), findsOneWidget);
         expect(tester.takeException(), isNull);

@@ -2,6 +2,7 @@ import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smart_mistake_book/core/database/app_database.dart';
+import 'package:smart_mistake_book/core/database/category_repository.dart';
 import 'package:smart_mistake_book/core/database/knowledge_repository.dart';
 import 'package:smart_mistake_book/core/database/mistake_repository.dart';
 import 'package:smart_mistake_book/core/database/normalization.dart';
@@ -87,16 +88,17 @@ void main() {
   );
 
   test(
-    'creates ten main tables, FTS5, indexes and gentle achievements',
+    'creates eleven main tables, FTS5, indexes and gentle achievements',
     () async {
       final tables = await db
           .customSelect("SELECT name FROM sqlite_master WHERE type = 'table'")
           .get();
       final names = tables.map((row) => row.read<String>('name')).toSet();
-      expect(db.allTables.length, 10);
+      expect(db.allTables.length, 11);
       expect(
         names,
         containsAll([
+          'user_categories',
           'study_materials',
           'knowledge_tags',
           'mistakes',
@@ -115,7 +117,7 @@ void main() {
             "SELECT sql FROM sqlite_master WHERE name = 'knowledge_tags_subject_name'",
           )
           .getSingle();
-      expect(index.read<String>('sql'), contains('UNIQUE'));
+      expect(index.read<String>('sql'), contains('subject, normalized_name'));
       final achievements = await db.select(db.achievements).get();
       expect(achievements.length, 3);
       expect(achievements.every((item) => item.progress == 0), isTrue);
@@ -144,19 +146,6 @@ void main() {
       final equivalent = await tag(' S T R A S S E ');
       expect(normalizeTagName(' Ｓｔｒａße \u00a0 ς '), 'strasseσ');
       expect(equivalent.id, source.id);
-      await expectLater(
-        db
-            .into(db.knowledgeTags)
-            .insert(
-              KnowledgeTagsCompanion.insert(
-                stage: 'university',
-                subject: 'math',
-                name: 'collision',
-                normalizedName: 'strasse',
-              ),
-            ),
-        throwsA(isA<Exception>()),
-      );
       final target = await tag('导数', parent: source.id, weight: 3);
       final child = await tag('切线', parent: source.id);
       final a = await mistakes.create(
@@ -291,6 +280,40 @@ void main() {
       expect(links.single.deletedAt, isNotNull);
     },
   );
+
+  test('similar practice keeps category matches without a stage and retains cached variants after a move', () async {
+    final original = await mistakes.create(
+      problem().copyWith(stage: const Value('other')),
+    );
+    final cached = await bank.add(
+      BankEntry(
+        entry().question.copyWith(
+          sourceType: const Value('ai_variant'),
+          sourceMistakeId: Value(original.id),
+        ),
+      ),
+    );
+    final nearby = await bank.add(
+      BankEntry(entry().question.copyWith(subject: const Value('期末复盘'))),
+    );
+    await bank.add(entry());
+    await DriftCategoryRepository(db)
+        .moveMistakeToCategory(original.id, '期末复盘');
+    final moved = (await mistakes.get(original.id))!;
+    final candidates = await bank.candidates(
+      subject: moved.subject,
+      stage: moved.stage,
+      sourceMistakeId: moved.id,
+    );
+    expect(
+      candidates.map((candidate) => candidate.id),
+      unorderedEquals([cached.id, nearby.id]),
+    );
+    expect(
+      await bank.candidates(subject: moved.subject, stage: 'primary'),
+      isEmpty,
+    );
+  });
 
   test('material CRUD, due cards and weighted exam coverage', () async {
     final course = await material();

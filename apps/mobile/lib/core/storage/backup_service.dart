@@ -5,6 +5,7 @@ import 'package:archive/archive.dart';
 import 'package:drift/drift.dart';
 
 import '../database/app_database.dart';
+import '../database/category_repository.dart';
 import '../database/repository_support.dart';
 import 'media_store.dart';
 
@@ -36,16 +37,33 @@ class BackupService {
   static const formatVersion = 1;
 
   Future<(Uint8List zipBytes, BackupSummary summary)> exportZip() async {
-    final materials = await db.select(db.studyMaterials).get();
-    final tags = await db.select(db.knowledgeTags).get();
-    final mistakes = await db.select(db.mistakes).get();
-    final mistakeTags = await db.select(db.mistakeTags).get();
-    final batches = await db.select(db.importBatches).get();
-    final questions = await db.select(db.questions).get();
-    final questionTags = await db.select(db.questionTags).get();
-    final sessions = await db.select(db.practiceSessions).get();
-    final attempts = await db.select(db.practiceAttempts).get();
-    final achievements = await db.select(db.achievements).get();
+    final (
+      categories,
+      materials,
+      tags,
+      mistakes,
+      mistakeTags,
+      batches,
+      questions,
+      questionTags,
+      sessions,
+      attempts,
+      achievements,
+    ) = await db.transaction(
+      () async => (
+        await db.select(db.userCategories).get(),
+        await db.select(db.studyMaterials).get(),
+        await db.select(db.knowledgeTags).get(),
+        await db.select(db.mistakes).get(),
+        await db.select(db.mistakeTags).get(),
+        await db.select(db.importBatches).get(),
+        await db.select(db.questions).get(),
+        await db.select(db.questionTags).get(),
+        await db.select(db.practiceSessions).get(),
+        await db.select(db.practiceAttempts).get(),
+        await db.select(db.achievements).get(),
+      ),
+    );
 
     final mediaPaths = <String>{};
     for (final m in mistakes) {
@@ -78,6 +96,7 @@ class BackupService {
     final exportedAt = DateTime.now().toUtc();
 
     final dataPayload = <String, Object?>{
+      'user_categories': categories.map((e) => e.toJson()).toList(),
       'study_materials': materials.map((e) => e.toJson()).toList(),
       'knowledge_tags': tags.map((e) => e.toJson()).toList(),
       'mistakes': mistakes.map((e) => e.toJson()).toList(),
@@ -126,9 +145,7 @@ class BackupService {
     archive.addFile(ArchiveFile('data.json', dataBytes.length, dataBytes));
 
     for (final entry in mediaBlobs.entries) {
-      archive.addFile(
-        ArchiveFile(entry.key, entry.value.length, entry.value),
-      );
+      archive.addFile(ArchiveFile(entry.key, entry.value.length, entry.value));
     }
 
     final encoded = ZipEncoder().encode(archive);
@@ -146,9 +163,9 @@ class BackupService {
       throw const FormatException('备份包格式无效：缺少 manifest.json 或 data.json。');
     }
 
-    final manifest =
-        jsonDecode(utf8.decode(manifestFile.content as List<int>))
-            as Map<String, dynamic>;
+    final manifest = jsonDecode(
+      utf8.decode(manifestFile.content as List<int>),
+    ) as Map<String, dynamic>;
     final schemaVersion = (manifest['schema_version'] as num?)?.toInt() ?? 1;
     if (schemaVersion > db.schemaVersion) {
       throw FormatException(
@@ -156,9 +173,9 @@ class BackupService {
       );
     }
 
-    final data =
-        jsonDecode(utf8.decode(dataFile.content as List<int>))
-            as Map<String, dynamic>;
+    final data = jsonDecode(
+      utf8.decode(dataFile.content as List<int>),
+    ) as Map<String, dynamic>;
 
     List<T> parseList<T>(
       String key,
@@ -171,6 +188,7 @@ class BackupService {
           .toList();
     }
 
+    final categories = parseList('user_categories', UserCategory.fromJson);
     final materials = parseList('study_materials', StudyMaterial.fromJson);
     final tags = parseList('knowledge_tags', KnowledgeTag.fromJson);
     final mistakes = parseList('mistakes', Mistake.fromJson);
@@ -197,33 +215,35 @@ class BackupService {
     }
 
     await db.transaction(() async {
-      await db.customStatement('PRAGMA foreign_keys = OFF');
-      try {
-        await db.delete(db.practiceAttempts).go();
-        await db.delete(db.practiceSessions).go();
-        await db.delete(db.questionTags).go();
-        await db.delete(db.questions).go();
-        await db.delete(db.importBatches).go();
-        await db.delete(db.mistakeTags).go();
-        await db.delete(db.mistakes).go();
-        await db.delete(db.knowledgeTags).go();
-        await db.delete(db.studyMaterials).go();
-        await db.delete(db.achievements).go();
+      // Tag parent references may point to rows later in the backup.
+      await db.customStatement('PRAGMA defer_foreign_keys = ON');
+      await db.delete(db.practiceAttempts).go();
+      await db.delete(db.practiceSessions).go();
+      await db.delete(db.questionTags).go();
+      await db.delete(db.questions).go();
+      await db.delete(db.importBatches).go();
+      await db.delete(db.mistakeTags).go();
+      await db.delete(db.mistakes).go();
+      await db.delete(db.knowledgeTags).go();
+      await db.delete(db.studyMaterials).go();
+      await db.delete(db.achievements).go();
+      await db.delete(db.userCategories).go();
 
-        await db.batch((batch) {
-          batch.insertAll(db.studyMaterials, materials);
-          batch.insertAll(db.knowledgeTags, tags);
-          batch.insertAll(db.mistakes, mistakes);
-          batch.insertAll(db.mistakeTags, mistakeTags);
-          batch.insertAll(db.importBatches, batches);
-          batch.insertAll(db.questions, questions);
-          batch.insertAll(db.questionTags, questionTags);
-          batch.insertAll(db.practiceSessions, sessions);
-          batch.insertAll(db.practiceAttempts, attempts);
-          batch.insertAll(db.achievements, achievements);
-        });
-      } finally {
-        await db.customStatement('PRAGMA foreign_keys = ON');
+      await db.batch((batch) {
+        batch.insertAll(db.userCategories, categories);
+        batch.insertAll(db.studyMaterials, materials);
+        batch.insertAll(db.knowledgeTags, tags);
+        batch.insertAll(db.mistakes, mistakes);
+        batch.insertAll(db.mistakeTags, mistakeTags);
+        batch.insertAll(db.importBatches, batches);
+        batch.insertAll(db.questions, questions);
+        batch.insertAll(db.questionTags, questionTags);
+        batch.insertAll(db.practiceSessions, sessions);
+        batch.insertAll(db.practiceAttempts, attempts);
+        batch.insertAll(db.achievements, achievements);
+      });
+      if (schemaVersion < 2 && !data.containsKey('user_categories')) {
+        await DriftCategoryRepository(db).importLegacySubjects();
       }
       await db.seedDefaultAchievements();
     });

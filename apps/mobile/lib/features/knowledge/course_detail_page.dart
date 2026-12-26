@@ -158,7 +158,7 @@ class _CourseDetailPageState extends ConsumerState<CourseDetailPage> {
           mediaBytes: mediaBytes,
           options: ExamPaperOptions(
             title: '${material.title} · 考前冲刺复习单',
-            subtitle: StudyLabels.subjectLabel(material.subject),
+            subtitle: material.subject,
             includeAnswers: true,
             includeNotes: true,
           ),
@@ -295,7 +295,7 @@ class _CourseDetailPageState extends ConsumerState<CourseDetailPage> {
                             label: StudyLabels.stageLabel(material.stage),
                           ),
                           StudyPill(
-                            label: StudyLabels.subjectLabel(material.subject),
+                            label: material.subject,
                           ),
                           StudyPill(
                             label:

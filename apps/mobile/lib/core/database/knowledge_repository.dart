@@ -123,9 +123,7 @@ class DriftKnowledgeRepository implements KnowledgeRepository {
           (materialId == null
               ? const Constant(true)
               : t.materialId.equals(materialId)) &
-          (subject == null
-              ? const Constant(true)
-              : t.subject.equals(subject)),
+          (subject == null ? const Constant(true) : t.subject.equals(subject)),
     )
     ..orderBy([
       (t) => OrderingTerm.desc(t.examWeight),
@@ -137,12 +135,24 @@ class DriftKnowledgeRepository implements KnowledgeRepository {
   Future<KnowledgeTag> upsertTag(KnowledgeTagsCompanion values) =>
       db.transaction(() async {
         final name = _normalized(values.name.value);
+        final materialId = values.materialId.value;
         final existing =
-            await (db.select(db.knowledgeTags)..where(
-                  (t) =>
-                      t.subject.equals(values.subject.value) &
-                      t.normalizedName.equals(name),
-                ))
+            await (db.select(db.knowledgeTags)
+                  ..where(
+                    (t) =>
+                        t.subject.equals(values.subject.value) &
+                        t.normalizedName.equals(name) &
+                        (values.materialId.present
+                            ? t.materialId.equalsNullable(materialId)
+                            : const Constant(true)),
+                  )
+                  ..orderBy([
+                    (t) => OrderingTerm.desc(t.deletedAt.isNull()),
+                    (t) => OrderingTerm.desc(t.materialId.isNull()),
+                    (t) => OrderingTerm.asc(t.createdAt),
+                    (t) => OrderingTerm.asc(t.id),
+                  ])
+                  ..limit(1))
                 .getSingleOrNull();
         final now = DateTime.now().toUtc();
         final id =
@@ -356,7 +366,8 @@ class DriftKnowledgeRepository implements KnowledgeRepository {
       (t) =>
           t.deletedAt.isNull() &
           t.summary.equals('').not() &
-          (t.nextReviewAt.isNull() | t.nextReviewAt.isSmallerOrEqualValue(now)) &
+          (t.nextReviewAt.isNull() |
+              t.nextReviewAt.isSmallerOrEqualValue(now)) &
           (materialId == null
               ? const Constant(true)
               : t.materialId.equals(materialId)),

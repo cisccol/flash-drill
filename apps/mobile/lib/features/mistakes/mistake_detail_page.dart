@@ -9,6 +9,7 @@ import '../../core/database/app_database.dart';
 import '../../core/models/study_labels.dart';
 import '../../core/widgets/safe_math_markdown.dart';
 import '../../core/widgets/study_badges.dart';
+import 'category_picker.dart';
 
 class MistakeDetailPage extends ConsumerStatefulWidget {
   const MistakeDetailPage({required this.mistakeId, super.key});
@@ -29,18 +30,20 @@ class _MistakeDetailPageState extends ConsumerState<MistakeDetailPage> {
       confirmLabel: '确认删除',
       destructive: true,
     );
-    if (!confirmed) return;
+    if (!confirmed || !mounted) return;
     await ref.read(mistakeRepositoryProvider).delete(mistake.id);
     if (!mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('已删除错题')));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('已删除错题')));
     context.pop();
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final muted = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
     final media = ref.watch(mediaStoreProvider);
     final mistakesAsync = ref.watch(savedMistakesProvider);
 
@@ -92,27 +95,21 @@ class _MistakeDetailPageState extends ConsumerState<MistakeDetailPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
+                  Row(
                     children: [
-                      StudyPill(
-                        label: StudyLabels.stageLabel(mistake.stage),
-                        background: theme.colorScheme.primaryContainer,
-                        foreground: theme.colorScheme.onPrimaryContainer,
-                      ),
-                      StudyPill(
-                        label: StudyLabels.subjectLabel(mistake.subject),
-                        background: theme.colorScheme.secondaryContainer,
-                        foreground: theme.colorScheme.onSecondaryContainer,
-                      ),
-                      StudyPill(
-                        label: StudyLabels.questionTypeLabel(
-                          mistake.questionType,
+                      Expanded(
+                        child: Text(
+                          '${mistake.subject} · ${StudyLabels.masteryLabel(mistake.masteryScore)} ${mistake.masteryScore}%',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
                         ),
                       ),
-                      StudyPill(label: '难度 ${mistake.difficulty}'),
-                      MasteryBadge(score: mistake.masteryScore),
+                      TextButton(
+                        onPressed: () =>
+                            showMoveMistakeDialog(context, ref, mistake),
+                        child: const Text('移动分类'),
+                      ),
                     ],
                   ),
                   if (mistake.chapterNote.isNotEmpty) ...[
@@ -177,21 +174,15 @@ class _MistakeDetailPageState extends ConsumerState<MistakeDetailPage> {
                   Builder(
                     builder: (context) {
                       final tags =
-                          ref.watch(mistakeTagsProvider(mistake.id)).asData?.value ??
+                          ref
+                              .watch(mistakeTagsProvider(mistake.id))
+                              .asData
+                              ?.value ??
                           const <KnowledgeTag>[];
                       if (tags.isEmpty) return const SizedBox.shrink();
-                      return Wrap(
-                        spacing: 8,
-                        runSpacing: 6,
-                        children: [
-                          for (final tag in tags)
-                            StudyPill(
-                              label: '# ${tag.name}',
-                              background: theme.colorScheme.primaryContainer
-                                  .withValues(alpha: 0.55),
-                              foreground: theme.colorScheme.primary,
-                            ),
-                        ],
+                      return Text(
+                        tags.map((tag) => tag.name).join(' · '),
+                        style: muted,
                       );
                     },
                   ),
@@ -298,19 +289,13 @@ class _MistakeDetailPageState extends ConsumerState<MistakeDetailPage> {
                     ],
                   ),
                   const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      StudyPill(
-                        label:
-                            '错因：${StudyLabels.errorReasonLabel(mistake.errorReasonType)}',
-                        background: const Color(0xfffff2dc),
-                        foreground: const Color(0xff996417),
-                      ),
-                      StudyPill(label: '已复习 ${mistake.repetitions} 轮'),
-                      StudyPill(label: '下次建议：$nextReviewText'),
-                    ],
+                  Text(
+                    [
+                      '错因：${StudyLabels.errorReasonLabel(mistake.errorReasonType)}',
+                      '已复习 ${mistake.repetitions} 轮',
+                      nextReviewText,
+                    ].join(' · '),
+                    style: muted,
                   ),
                   if (mistake.errorNote.isNotEmpty) ...[
                     const SizedBox(height: 10),

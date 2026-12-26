@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/app_providers.dart';
 import '../../app/layout.dart';
 import '../../core/database/app_database.dart';
+import '../../core/database/category_repository.dart';
 import '../../core/database/question_bank_repository.dart';
 import '../../core/models/study_labels.dart';
 import '../../core/network/gateway_dtos.dart';
@@ -38,7 +39,7 @@ class _QuestionBankPageState extends ConsumerState<QuestionBankPage> {
     );
     if (file == null) return;
     final bytes = await file.xFile.readAsBytes();
-    if (bytes.isEmpty) return;
+    if (bytes.isEmpty || !mounted) return;
     final ext = (file.extension ?? 'json').toLowerCase();
     final parser = ref.read(bankImportParserProvider);
 
@@ -152,7 +153,7 @@ class _QuestionBankPageState extends ConsumerState<QuestionBankPage> {
                   final old = items[targetIdx];
                   items[targetIdx] = ParsedBankQuestion(
                     stage: c.stage.wire,
-                    subject: c.subject,
+                    subject: old.subject == 'other' ? c.subject : old.subject,
                     questionType: c.questionType.wire,
                     difficulty: c.difficulty,
                     stem: old.stem,
@@ -170,51 +171,70 @@ class _QuestionBankPageState extends ConsumerState<QuestionBankPage> {
         }
       }
 
+      if (!mounted) return;
       final knowledgeRepo = ref.read(knowledgeRepositoryProvider);
-      final entries = <BankEntry>[];
-      for (final item in items) {
-        final tagIds = <String>{};
-        for (final tagName in item.knowledgeTags) {
-          final tag = await knowledgeRepo.upsertTag(
-            KnowledgeTagsCompanion.insert(
-              stage: item.stage,
-              subject: item.subject,
-              name: tagName,
-              normalizedName: tagName,
+      final categoryRepo = ref.read(categoryRepositoryProvider);
+      final bank = ref.read(questionBankRepositoryProvider);
+      final importedCount = await ref.read(databaseProvider).transaction(() async {
+        final existingNames = (await categoryRepo.listCategories())
+            .map((category) => category.name)
+            .toSet();
+        final registeredNames = <String>{};
+        final entries = <BankEntry>[];
+        for (final item in items) {
+          final name = item.subject.trim();
+          final subject = existingNames.contains(name)
+              ? name
+              : legacySubjectName(name);
+          if (registeredNames.add(subject)) await categoryRepo.ensureCategory(subject);
+          final tagIds = <String>{};
+          for (final tagName in item.knowledgeTags) {
+            final tag = await knowledgeRepo.upsertTag(
+              KnowledgeTagsCompanion.insert(
+                stage: item.stage,
+                subject: subject,
+                name: tagName,
+                normalizedName: tagName,
+              ),
+            );
+            tagIds.add(tag.id);
+          }
+          entries.add(
+            BankEntry(
+              QuestionsCompanion.insert(
+                sourceType: QuestionOrigin.imported.wire,
+                stage: item.stage,
+                subject: subject,
+                questionType: item.questionType,
+                difficulty: item.difficulty,
+                stem: item.stem,
+                optionsJson: Value(StudyLabels.encodeStringList(item.options)),
+                answer: Value(item.answer),
+                analysis: Value(item.analysis),
+              ),
+              tagIds: tagIds,
             ),
           );
-          tagIds.add(tag.id);
         }
-        entries.add(
-          BankEntry(
-            QuestionsCompanion.insert(
-              sourceType: QuestionOrigin.imported.wire,
-              stage: item.stage,
-              subject: item.subject,
-              questionType: item.questionType,
-              difficulty: item.difficulty,
-              stem: item.stem,
-              optionsJson: Value(StudyLabels.encodeStringList(item.options)),
-              answer: Value(item.answer),
-              analysis: Value(item.analysis),
-            ),
-            tagIds: tagIds,
-          ),
-        );
-      }
 
-      await ref
-          .read(questionBankRepositoryProvider)
-          .importBatch(
-            fileName: file.name,
-            format: ext,
-            entries: entries,
-            failedCount: parsed.errors.length,
-          );
+        await bank.importBatch(
+          fileName: file.name,
+          format: ext,
+          entries: entries,
+          failedCount: parsed.errors.length,
+        );
+        return entries.length;
+      });
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('已成功导入 ${entries.length} 道题到自有题库！')),
+        SnackBar(content: Text('已成功导入 $importedCount 道题到自有题库！')),
       );
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('暂时无法导入题库，请重试。')),
+        );
+      }
     } finally {
       if (mounted) setState(() => _importing = false);
     }
@@ -410,7 +430,7 @@ class _QuestionBankPageState extends ConsumerState<QuestionBankPage> {
                                         : theme.colorScheme.onPrimaryContainer,
                                   ),
                                   StudyPill(
-                                    label: StudyLabels.subjectLabel(q.subject),
+                                    label: q.subject,
                                   ),
                                   StudyPill(
                                     label: StudyLabels.questionTypeLabel(
