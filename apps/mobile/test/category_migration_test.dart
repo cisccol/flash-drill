@@ -26,6 +26,9 @@ class _Version1Database extends AppDatabase {
     return MigrationStrategy(
       onCreate: (migrator) async {
         await current.onCreate(migrator);
+        await customStatement('DROP TABLE deck_exam_records');
+        await customStatement('DROP TABLE deck_questions');
+        await customStatement('DROP TABLE question_decks');
         await customStatement('DROP TABLE user_categories');
         await customStatement('DROP INDEX knowledge_tags_subject_name');
         await customStatement('''
@@ -198,7 +201,7 @@ void main() {
       expect(
         (await upgraded.customSelect('PRAGMA user_version').getSingle())
             .read<int>('user_version'),
-        2,
+        3,
       );
     } finally {
       await upgraded.close();

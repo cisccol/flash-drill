@@ -49,6 +49,9 @@ class BackupService {
       sessions,
       attempts,
       achievements,
+      decks,
+      deckQuestions,
+      deckExamRecords,
     ) = await db.transaction(
       () async => (
         await db.select(db.userCategories).get(),
@@ -62,6 +65,9 @@ class BackupService {
         await db.select(db.practiceSessions).get(),
         await db.select(db.practiceAttempts).get(),
         await db.select(db.achievements).get(),
+        await db.select(db.questionDecks).get(),
+        await db.select(db.deckQuestions).get(),
+        await db.select(db.deckExamRecords).get(),
       ),
     );
 
@@ -77,6 +83,11 @@ class BackupService {
     for (final q in questions) {
       if (q.figureImagePath != null && q.figureImagePath!.isNotEmpty) {
         mediaPaths.add(q.figureImagePath!);
+      }
+    }
+    for (final q in deckQuestions) {
+      if (q.figureImagePath case final path? when path.isNotEmpty) {
+        mediaPaths.add(path);
       }
     }
     for (final mat in materials) {
@@ -107,6 +118,9 @@ class BackupService {
       'practice_sessions': sessions.map((e) => e.toJson()).toList(),
       'practice_attempts': attempts.map((e) => e.toJson()).toList(),
       'achievements': achievements.map((e) => e.toJson()).toList(),
+      'question_decks': decks.map((e) => e.toJson()).toList(),
+      'deck_questions': deckQuestions.map((e) => e.toJson()).toList(),
+      'deck_exam_records': deckExamRecords.map((e) => e.toJson()).toList(),
     };
 
     final summary = BackupSummary(
@@ -129,6 +143,13 @@ class BackupService {
         'study_materials': summary.materialCount,
         'knowledge_tags': summary.tagCount,
         'questions': summary.questionCount,
+        'question_decks': decks.where((row) => row.deletedAt == null).length,
+        'deck_questions': deckQuestions
+            .where((row) => row.deletedAt == null)
+            .length,
+        'deck_exam_records': deckExamRecords
+            .where((row) => row.deletedAt == null)
+            .length,
         'media': summary.mediaCount,
       },
     };
@@ -200,6 +221,13 @@ class BackupService {
     final attempts = parseList('practice_attempts', PracticeAttempt.fromJson);
     final achievements = parseList('achievements', Achievement.fromJson);
 
+    final decks = parseList('question_decks', QuestionDeck.fromJson);
+    final deckQuestions = parseList('deck_questions', DeckQuestion.fromJson);
+    final deckExamRecords = parseList(
+      'deck_exam_records',
+      DeckExamRecord.fromJson,
+    );
+
     // Restore media files safely before swapping database rows.
     var mediaCount = 0;
     for (final file in archive.files) {
@@ -217,6 +245,9 @@ class BackupService {
     await db.transaction(() async {
       // Tag parent references may point to rows later in the backup.
       await db.customStatement('PRAGMA defer_foreign_keys = ON');
+      await db.delete(db.deckExamRecords).go();
+      await db.delete(db.deckQuestions).go();
+      await db.delete(db.questionDecks).go();
       await db.delete(db.practiceAttempts).go();
       await db.delete(db.practiceSessions).go();
       await db.delete(db.questionTags).go();
@@ -241,6 +272,9 @@ class BackupService {
         batch.insertAll(db.practiceSessions, sessions);
         batch.insertAll(db.practiceAttempts, attempts);
         batch.insertAll(db.achievements, achievements);
+        batch.insertAll(db.questionDecks, decks);
+        batch.insertAll(db.deckQuestions, deckQuestions);
+        batch.insertAll(db.deckExamRecords, deckExamRecords);
       });
       if (schemaVersion < 2 && !data.containsKey('user_categories')) {
         await DriftCategoryRepository(db).importLegacySubjects();

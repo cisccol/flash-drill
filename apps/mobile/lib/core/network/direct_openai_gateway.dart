@@ -370,6 +370,47 @@ $_stageRules $_questionRules $_tagRules
     );
   }
 
+  bool get hasApiKey => _apiKey.isNotEmpty;
+
+  /// Uses the configured BYOK model and the existing JSON validation/retry path.
+  Future<T> completeStudyJson<T>({
+    required String instructions,
+    required JsonObject data,
+    required T Function(JsonObject) parse,
+    List<String> images = const [],
+  }) {
+    if (images.isNotEmpty && _visionModel.isEmpty) throw _visionMissing;
+    return _structured(
+      model: images.isEmpty ? _textModel : _visionModel,
+      instructions: instructions,
+      data: data,
+      parse: parse,
+      images: images,
+    );
+  }
+
+  Future<String> completeStudyMarkdown({
+    required String instructions,
+    required JsonObject data,
+  }) async {
+    try {
+      final choices = await _complete(_textModel, [
+        {'role': 'system', 'content': instructions},
+        {'role': 'user', 'content': jsonEncode(data)},
+      ]);
+      final choice = _object(choices.first);
+      final content = _object(choice['message'])['content'];
+      if (content is! String || choice['finish_reason'] == 'length') {
+        throw const FormatException();
+      }
+      final markdown = _normalizeLatex(_withoutKey(content.replaceAll(_thinking, ''))).trim();
+      if (markdown.isEmpty) throw const FormatException();
+      return markdown;
+    } on FormatException {
+      throw _invalidResponse;
+    }
+  }
+
   Future<T> _structured<T>({
     required String model,
     required String instructions,

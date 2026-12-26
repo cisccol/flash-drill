@@ -19,6 +19,9 @@ part 'app_database.g.dart';
     PracticeSessions,
     PracticeAttempts,
     Achievements,
+    QuestionDecks,
+    DeckQuestions,
+    DeckExamRecords,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -36,7 +39,7 @@ class AppDatabase extends _$AppDatabase {
       );
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -49,6 +52,15 @@ class AppDatabase extends _$AppDatabase {
           await customStatement('DROP INDEX knowledge_tags_subject_name');
           await migrator.createIndex(knowledgeTagsSubjectName);
           await DriftCategoryRepository(this).importLegacySubjects();
+        });
+      }
+      if (from < 3) {
+        await transaction(() async {
+          await migrator.createTable(questionDecks);
+          await migrator.createTable(deckQuestions);
+          await migrator.createTable(deckExamRecords);
+          await migrator.createIndex(deckQuestionsOrder);
+          await migrator.createIndex(deckQuestionsWrongBook);
         });
       }
     },

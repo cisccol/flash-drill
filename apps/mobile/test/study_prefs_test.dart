@@ -1,0 +1,154 @@
+import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:smart_mistake_book/app/app_providers.dart';
+import 'package:smart_mistake_book/core/database/app_database.dart';
+import 'package:smart_mistake_book/core/database/deck_repository.dart';
+import 'package:smart_mistake_book/core/storage/sample_deck_seeder.dart';
+import 'package:smart_mistake_book/core/storage/study_prefs.dart';
+
+class _MemoryPrefs extends Fake implements SharedPreferencesAsync {
+  final values = <String, Object>{};
+
+  @override
+  Future<bool?> getBool(String key) async => values[key] as bool?;
+
+  @override
+  Future<void> setBool(String key, bool value) async => values[key] = value;
+
+  @override
+  Future<String?> getString(String key) async => values[key] as String?;
+
+  @override
+  Future<void> setString(String key, String value) async => values[key] = value;
+}
+
+void main() {
+  test(
+    'loads defaults and persists concurrent Riverpod preference updates',
+    () async {
+      final prefs = _MemoryPrefs();
+      final store = StudyPrefsStore(preferences: prefs);
+      final providers = ProviderContainer(
+        overrides: [studyPrefsStoreProvider.overrideWithValue(store)],
+      );
+      addTearDown(providers.dispose);
+
+      final defaults = await providers.read(studyPrefsProvider.future);
+      expect(defaults.activeDeckId, isNull);
+      expect(defaults.autoAdvanceOnCorrect, isTrue);
+      expect(defaults.slayThreshold, 1);
+      expect(defaults.readingSkin, ReadingSkin.light);
+      expect(defaults.fontScale, 1);
+
+      final notifier = providers.read(studyPrefsProvider.notifier);
+      await Future.wait([
+        notifier.updatePrefs(
+          (p) => p.copyWith(activeDeckId: 'math', slayThreshold: 2),
+        ),
+        notifier.updatePrefs(
+          (p) => p.copyWith(
+            autoAdvanceOnCorrect: false,
+            readingSkin: ReadingSkin.warm,
+            fontScale: 1.2,
+          ),
+        ),
+      ]);
+      expect(
+        providers.read(studyPrefsProvider).requireValue.readingSkin,
+        ReadingSkin.warm,
+      );
+      final persisted = await StudyPrefsStore(preferences: prefs).load();
+      expect(persisted.activeDeckId, 'math');
+      expect(persisted.autoAdvanceOnCorrect, isFalse);
+      expect(persisted.slayThreshold, 2);
+      expect(persisted.readingSkin, ReadingSkin.warm);
+      expect(persisted.fontScale, 1.2);
+      await notifier.updatePrefs(
+        (p) =>
+            p.copyWith(clearActiveDeckId: true, readingSkin: ReadingSkin.dark),
+      );
+      final cleared = await store.load();
+      expect(cleared.activeDeckId, isNull);
+      expect(cleared.readingSkin, ReadingSkin.dark);
+    },
+  );
+
+  test('seeds exactly once, preserves the flag after deletion, and permits a manual reload', () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final repo = DriftDeckRepository(db);
+    final prefs = _MemoryPrefs();
+    SampleDeckSeeder createSeeder() =>
+        SampleDeckSeeder(db: db, decks: repo, preferences: prefs);
+    final provider = createSeeder();
+
+    final results = await Future.wait([
+      provider.ensureStarterDeckSeeded(),
+      createSeeder().ensureStarterDeckSeeded(),
+    ]);
+    final deck = results.nonNulls.single;
+    expect(deck.title, '体验题库 · 数学与通识精选');
+    expect(deck.category, '体验题库');
+    final questions = await repo.listDeckQuestions(deck.id);
+    expect(questions, hasLength(16));
+    expect(
+      questions.where((q) => q.questionType == 'single_choice'),
+      hasLength(10),
+    );
+    expect(questions.where((q) => q.questionType == 'judge'), hasLength(4));
+    expect(
+      questions.where((q) => q.questionType == 'multi_choice'),
+      hasLength(2),
+    );
+    expect(questions.map((q) => q.answer), [
+      'C',
+      'B',
+      'A',
+      'D',
+      'B',
+      'C',
+      'D',
+      'A',
+      'C',
+      'A',
+      'true',
+      'false',
+      'false',
+      'true',
+      'A,C',
+      'B,D',
+    ]);
+    expect(
+      questions.every(
+        (q) =>
+            q.analysis.isNotEmpty &&
+            !RegExp(r'【演示】|答案[:：]|解析[:：]').hasMatch(q.stem),
+      ),
+      isTrue,
+    );
+    expect(await prefs.getBool(SampleDeckSeeder.seededFlag), isTrue);
+    await repo.deleteDeck(deck.id);
+    expect(await createSeeder().ensureStarterDeckSeeded(), isNull);
+    expect(await repo.listDecksWithStats(), isEmpty);
+    final manual = await provider.seedStarterDeck();
+    expect(manual.id, isNot(deck.id));
+    expect(await repo.listDeckQuestions(manual.id), hasLength(16));
+  });
+
+  test('does not add a starter deck over an existing deck', () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final repo = DriftDeckRepository(db);
+    final prefs = _MemoryPrefs();
+    final seeder = SampleDeckSeeder(db: db, decks: repo, preferences: prefs);
+    final userDeck = await repo.createDeckWithQuestions(
+      title: '我的题库',
+      questions: [],
+    );
+    expect(await seeder.ensureStarterDeckSeeded(), isNull);
+    expect((await repo.listDecksWithStats()).single.deck.id, userDeck.id);
+    expect(await prefs.getBool(SampleDeckSeeder.seededFlag), isTrue);
+  });
+}

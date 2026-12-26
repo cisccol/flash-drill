@@ -88,13 +88,13 @@ void main() {
   );
 
   test(
-    'creates eleven main tables, FTS5, indexes and gentle achievements',
+    'creates fourteen main tables, FTS5, indexes and gentle achievements',
     () async {
       final tables = await db
           .customSelect("SELECT name FROM sqlite_master WHERE type = 'table'")
           .get();
       final names = tables.map((row) => row.read<String>('name')).toSet();
-      expect(db.allTables.length, 11);
+      expect(db.allTables.length, 14);
       expect(
         names,
         containsAll([
@@ -109,6 +109,9 @@ void main() {
           'practice_sessions',
           'practice_attempts',
           'achievements',
+          'question_decks',
+          'deck_questions',
+          'deck_exam_records',
           'mistakes_fts',
         ]),
       );

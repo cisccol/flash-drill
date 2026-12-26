@@ -175,3 +175,53 @@ class Achievements extends Table with EntityColumns {
   IntColumn get target => integer()();
   DateTimeColumn get unlockedAt => dateTime().nullable()();
 }
+
+class QuestionDecks extends Table with EntityColumns {
+  TextColumn get title => text()();
+  TextColumn get category => text().withDefault(const Constant('默认题库'))();
+  IntColumn get lastPosition => integer().withDefault(const Constant(0))();
+  IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+}
+
+@TableIndex(name: 'deck_questions_order', columns: {#deckId, #orderIndex})
+@TableIndex(
+  name: 'deck_questions_wrong_book',
+  columns: {#inWrongBook, #deletedAt},
+)
+class DeckQuestions extends Table with EntityColumns {
+  TextColumn get deckId => text().references(QuestionDecks, #id)();
+  IntColumn get orderIndex => integer().withDefault(const Constant(0))();
+  TextColumn get questionType =>
+      text().withDefault(const Constant('single_choice'))();
+  TextColumn get stem => text()();
+  TextColumn get optionsJson => text().withDefault(const Constant('[]'))();
+  TextColumn get answer => text().withDefault(const Constant(''))();
+  TextColumn get analysis => text().withDefault(const Constant(''))();
+  TextColumn get sectionTitle => text().withDefault(const Constant(''))();
+  TextColumn get figureImagePath => text().nullable()();
+  BoolColumn get isFavorite => boolean().withDefault(const Constant(false))();
+  IntColumn get attemptCount => integer().withDefault(const Constant(0))();
+  IntColumn get correctCount => integer().withDefault(const Constant(0))();
+  IntColumn get wrongCount => integer().withDefault(const Constant(0))();
+  IntColumn get consecutiveCorrect =>
+      integer().withDefault(const Constant(0))();
+  BoolColumn get inWrongBook => boolean().withDefault(const Constant(false))();
+  TextColumn get lastUserAnswer => text().nullable()();
+  TextColumn get lastOutcome => text().nullable()();
+  DateTimeColumn get lastAnsweredAt => dateTime().nullable()();
+
+  // Stores attempt totals by local calendar date so another answer to the same
+  // question does not erase its contribution to earlier days.
+  TextColumn get dailyAttemptsJson =>
+      text().nullable().withDefault(const Constant('{}'))();
+}
+
+class DeckExamRecords extends Table with EntityColumns {
+  TextColumn get deckId => text().references(QuestionDecks, #id)();
+  IntColumn get totalCount => integer()();
+  IntColumn get correctCount => integer()();
+  IntColumn get wrongCount => integer()();
+  IntColumn get durationSec => integer().withDefault(const Constant(0))();
+  TextColumn get wrongQuestionIdsJson =>
+      text().withDefault(const Constant('[]'))();
+}

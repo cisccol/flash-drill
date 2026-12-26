@@ -7756,6 +7756,2423 @@ class AchievementsCompanion extends UpdateCompanion<Achievement> {
   }
 }
 
+class $QuestionDecksTable extends QuestionDecks
+    with TableInfo<$QuestionDecksTable, QuestionDeck> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $QuestionDecksTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    clientDefault: newEntityId,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    clientDefault: databaseNow,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    clientDefault: databaseNow,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _categoryMeta = const VerificationMeta(
+    'category',
+  );
+  @override
+  late final GeneratedColumn<String> category = GeneratedColumn<String>(
+    'category',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('默认题库'),
+  );
+  static const VerificationMeta _lastPositionMeta = const VerificationMeta(
+    'lastPosition',
+  );
+  @override
+  late final GeneratedColumn<int> lastPosition = GeneratedColumn<int>(
+    'last_position',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _sortOrderMeta = const VerificationMeta(
+    'sortOrder',
+  );
+  @override
+  late final GeneratedColumn<int> sortOrder = GeneratedColumn<int>(
+    'sort_order',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    title,
+    category,
+    lastPosition,
+    sortOrder,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'question_decks';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<QuestionDeck> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('category')) {
+      context.handle(
+        _categoryMeta,
+        category.isAcceptableOrUnknown(data['category']!, _categoryMeta),
+      );
+    }
+    if (data.containsKey('last_position')) {
+      context.handle(
+        _lastPositionMeta,
+        lastPosition.isAcceptableOrUnknown(
+          data['last_position']!,
+          _lastPositionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('sort_order')) {
+      context.handle(
+        _sortOrderMeta,
+        sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  QuestionDeck map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return QuestionDeck(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      category: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category'],
+      )!,
+      lastPosition: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}last_position'],
+      )!,
+      sortOrder: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sort_order'],
+      )!,
+    );
+  }
+
+  @override
+  $QuestionDecksTable createAlias(String alias) {
+    return $QuestionDecksTable(attachedDatabase, alias);
+  }
+}
+
+class QuestionDeck extends DataClass implements Insertable<QuestionDeck> {
+  final String id;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final String title;
+  final String category;
+  final int lastPosition;
+  final int sortOrder;
+  const QuestionDeck({
+    required this.id,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.title,
+    required this.category,
+    required this.lastPosition,
+    required this.sortOrder,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    map['title'] = Variable<String>(title);
+    map['category'] = Variable<String>(category);
+    map['last_position'] = Variable<int>(lastPosition);
+    map['sort_order'] = Variable<int>(sortOrder);
+    return map;
+  }
+
+  QuestionDecksCompanion toCompanion(bool nullToAbsent) {
+    return QuestionDecksCompanion(
+      id: Value(id),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      title: Value(title),
+      category: Value(category),
+      lastPosition: Value(lastPosition),
+      sortOrder: Value(sortOrder),
+    );
+  }
+
+  factory QuestionDeck.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return QuestionDeck(
+      id: serializer.fromJson<String>(json['id']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      title: serializer.fromJson<String>(json['title']),
+      category: serializer.fromJson<String>(json['category']),
+      lastPosition: serializer.fromJson<int>(json['lastPosition']),
+      sortOrder: serializer.fromJson<int>(json['sortOrder']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'title': serializer.toJson<String>(title),
+      'category': serializer.toJson<String>(category),
+      'lastPosition': serializer.toJson<int>(lastPosition),
+      'sortOrder': serializer.toJson<int>(sortOrder),
+    };
+  }
+
+  QuestionDeck copyWith({
+    String? id,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    String? title,
+    String? category,
+    int? lastPosition,
+    int? sortOrder,
+  }) => QuestionDeck(
+    id: id ?? this.id,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    title: title ?? this.title,
+    category: category ?? this.category,
+    lastPosition: lastPosition ?? this.lastPosition,
+    sortOrder: sortOrder ?? this.sortOrder,
+  );
+  QuestionDeck copyWithCompanion(QuestionDecksCompanion data) {
+    return QuestionDeck(
+      id: data.id.present ? data.id.value : this.id,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      title: data.title.present ? data.title.value : this.title,
+      category: data.category.present ? data.category.value : this.category,
+      lastPosition: data.lastPosition.present
+          ? data.lastPosition.value
+          : this.lastPosition,
+      sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('QuestionDeck(')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('title: $title, ')
+          ..write('category: $category, ')
+          ..write('lastPosition: $lastPosition, ')
+          ..write('sortOrder: $sortOrder')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    title,
+    category,
+    lastPosition,
+    sortOrder,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is QuestionDeck &&
+          other.id == this.id &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.title == this.title &&
+          other.category == this.category &&
+          other.lastPosition == this.lastPosition &&
+          other.sortOrder == this.sortOrder);
+}
+
+class QuestionDecksCompanion extends UpdateCompanion<QuestionDeck> {
+  final Value<String> id;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<String> title;
+  final Value<String> category;
+  final Value<int> lastPosition;
+  final Value<int> sortOrder;
+  final Value<int> rowid;
+  const QuestionDecksCompanion({
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.title = const Value.absent(),
+    this.category = const Value.absent(),
+    this.lastPosition = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  QuestionDecksCompanion.insert({
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    required String title,
+    this.category = const Value.absent(),
+    this.lastPosition = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : title = Value(title);
+  static Insertable<QuestionDeck> custom({
+    Expression<String>? id,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<String>? title,
+    Expression<String>? category,
+    Expression<int>? lastPosition,
+    Expression<int>? sortOrder,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (title != null) 'title': title,
+      if (category != null) 'category': category,
+      if (lastPosition != null) 'last_position': lastPosition,
+      if (sortOrder != null) 'sort_order': sortOrder,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  QuestionDecksCompanion copyWith({
+    Value<String>? id,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<String>? title,
+    Value<String>? category,
+    Value<int>? lastPosition,
+    Value<int>? sortOrder,
+    Value<int>? rowid,
+  }) {
+    return QuestionDecksCompanion(
+      id: id ?? this.id,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      title: title ?? this.title,
+      category: category ?? this.category,
+      lastPosition: lastPosition ?? this.lastPosition,
+      sortOrder: sortOrder ?? this.sortOrder,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (category.present) {
+      map['category'] = Variable<String>(category.value);
+    }
+    if (lastPosition.present) {
+      map['last_position'] = Variable<int>(lastPosition.value);
+    }
+    if (sortOrder.present) {
+      map['sort_order'] = Variable<int>(sortOrder.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('QuestionDecksCompanion(')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('title: $title, ')
+          ..write('category: $category, ')
+          ..write('lastPosition: $lastPosition, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $DeckQuestionsTable extends DeckQuestions
+    with TableInfo<$DeckQuestionsTable, DeckQuestion> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DeckQuestionsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    clientDefault: newEntityId,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    clientDefault: databaseNow,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    clientDefault: databaseNow,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _deckIdMeta = const VerificationMeta('deckId');
+  @override
+  late final GeneratedColumn<String> deckId = GeneratedColumn<String>(
+    'deck_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES question_decks (id)',
+    ),
+  );
+  static const VerificationMeta _orderIndexMeta = const VerificationMeta(
+    'orderIndex',
+  );
+  @override
+  late final GeneratedColumn<int> orderIndex = GeneratedColumn<int>(
+    'order_index',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _questionTypeMeta = const VerificationMeta(
+    'questionType',
+  );
+  @override
+  late final GeneratedColumn<String> questionType = GeneratedColumn<String>(
+    'question_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('single_choice'),
+  );
+  static const VerificationMeta _stemMeta = const VerificationMeta('stem');
+  @override
+  late final GeneratedColumn<String> stem = GeneratedColumn<String>(
+    'stem',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _optionsJsonMeta = const VerificationMeta(
+    'optionsJson',
+  );
+  @override
+  late final GeneratedColumn<String> optionsJson = GeneratedColumn<String>(
+    'options_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
+  static const VerificationMeta _answerMeta = const VerificationMeta('answer');
+  @override
+  late final GeneratedColumn<String> answer = GeneratedColumn<String>(
+    'answer',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _analysisMeta = const VerificationMeta(
+    'analysis',
+  );
+  @override
+  late final GeneratedColumn<String> analysis = GeneratedColumn<String>(
+    'analysis',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _sectionTitleMeta = const VerificationMeta(
+    'sectionTitle',
+  );
+  @override
+  late final GeneratedColumn<String> sectionTitle = GeneratedColumn<String>(
+    'section_title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _figureImagePathMeta = const VerificationMeta(
+    'figureImagePath',
+  );
+  @override
+  late final GeneratedColumn<String> figureImagePath = GeneratedColumn<String>(
+    'figure_image_path',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isFavoriteMeta = const VerificationMeta(
+    'isFavorite',
+  );
+  @override
+  late final GeneratedColumn<bool> isFavorite = GeneratedColumn<bool>(
+    'is_favorite',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_favorite" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _attemptCountMeta = const VerificationMeta(
+    'attemptCount',
+  );
+  @override
+  late final GeneratedColumn<int> attemptCount = GeneratedColumn<int>(
+    'attempt_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _correctCountMeta = const VerificationMeta(
+    'correctCount',
+  );
+  @override
+  late final GeneratedColumn<int> correctCount = GeneratedColumn<int>(
+    'correct_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _wrongCountMeta = const VerificationMeta(
+    'wrongCount',
+  );
+  @override
+  late final GeneratedColumn<int> wrongCount = GeneratedColumn<int>(
+    'wrong_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _consecutiveCorrectMeta =
+      const VerificationMeta('consecutiveCorrect');
+  @override
+  late final GeneratedColumn<int> consecutiveCorrect = GeneratedColumn<int>(
+    'consecutive_correct',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _inWrongBookMeta = const VerificationMeta(
+    'inWrongBook',
+  );
+  @override
+  late final GeneratedColumn<bool> inWrongBook = GeneratedColumn<bool>(
+    'in_wrong_book',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("in_wrong_book" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _lastUserAnswerMeta = const VerificationMeta(
+    'lastUserAnswer',
+  );
+  @override
+  late final GeneratedColumn<String> lastUserAnswer = GeneratedColumn<String>(
+    'last_user_answer',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _lastOutcomeMeta = const VerificationMeta(
+    'lastOutcome',
+  );
+  @override
+  late final GeneratedColumn<String> lastOutcome = GeneratedColumn<String>(
+    'last_outcome',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _lastAnsweredAtMeta = const VerificationMeta(
+    'lastAnsweredAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> lastAnsweredAt =
+      GeneratedColumn<DateTime>(
+        'last_answered_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _dailyAttemptsJsonMeta = const VerificationMeta(
+    'dailyAttemptsJson',
+  );
+  @override
+  late final GeneratedColumn<String> dailyAttemptsJson =
+      GeneratedColumn<String>(
+        'daily_attempts_json',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('{}'),
+      );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    deckId,
+    orderIndex,
+    questionType,
+    stem,
+    optionsJson,
+    answer,
+    analysis,
+    sectionTitle,
+    figureImagePath,
+    isFavorite,
+    attemptCount,
+    correctCount,
+    wrongCount,
+    consecutiveCorrect,
+    inWrongBook,
+    lastUserAnswer,
+    lastOutcome,
+    lastAnsweredAt,
+    dailyAttemptsJson,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'deck_questions';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<DeckQuestion> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    if (data.containsKey('deck_id')) {
+      context.handle(
+        _deckIdMeta,
+        deckId.isAcceptableOrUnknown(data['deck_id']!, _deckIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_deckIdMeta);
+    }
+    if (data.containsKey('order_index')) {
+      context.handle(
+        _orderIndexMeta,
+        orderIndex.isAcceptableOrUnknown(data['order_index']!, _orderIndexMeta),
+      );
+    }
+    if (data.containsKey('question_type')) {
+      context.handle(
+        _questionTypeMeta,
+        questionType.isAcceptableOrUnknown(
+          data['question_type']!,
+          _questionTypeMeta,
+        ),
+      );
+    }
+    if (data.containsKey('stem')) {
+      context.handle(
+        _stemMeta,
+        stem.isAcceptableOrUnknown(data['stem']!, _stemMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_stemMeta);
+    }
+    if (data.containsKey('options_json')) {
+      context.handle(
+        _optionsJsonMeta,
+        optionsJson.isAcceptableOrUnknown(
+          data['options_json']!,
+          _optionsJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('answer')) {
+      context.handle(
+        _answerMeta,
+        answer.isAcceptableOrUnknown(data['answer']!, _answerMeta),
+      );
+    }
+    if (data.containsKey('analysis')) {
+      context.handle(
+        _analysisMeta,
+        analysis.isAcceptableOrUnknown(data['analysis']!, _analysisMeta),
+      );
+    }
+    if (data.containsKey('section_title')) {
+      context.handle(
+        _sectionTitleMeta,
+        sectionTitle.isAcceptableOrUnknown(
+          data['section_title']!,
+          _sectionTitleMeta,
+        ),
+      );
+    }
+    if (data.containsKey('figure_image_path')) {
+      context.handle(
+        _figureImagePathMeta,
+        figureImagePath.isAcceptableOrUnknown(
+          data['figure_image_path']!,
+          _figureImagePathMeta,
+        ),
+      );
+    }
+    if (data.containsKey('is_favorite')) {
+      context.handle(
+        _isFavoriteMeta,
+        isFavorite.isAcceptableOrUnknown(data['is_favorite']!, _isFavoriteMeta),
+      );
+    }
+    if (data.containsKey('attempt_count')) {
+      context.handle(
+        _attemptCountMeta,
+        attemptCount.isAcceptableOrUnknown(
+          data['attempt_count']!,
+          _attemptCountMeta,
+        ),
+      );
+    }
+    if (data.containsKey('correct_count')) {
+      context.handle(
+        _correctCountMeta,
+        correctCount.isAcceptableOrUnknown(
+          data['correct_count']!,
+          _correctCountMeta,
+        ),
+      );
+    }
+    if (data.containsKey('wrong_count')) {
+      context.handle(
+        _wrongCountMeta,
+        wrongCount.isAcceptableOrUnknown(data['wrong_count']!, _wrongCountMeta),
+      );
+    }
+    if (data.containsKey('consecutive_correct')) {
+      context.handle(
+        _consecutiveCorrectMeta,
+        consecutiveCorrect.isAcceptableOrUnknown(
+          data['consecutive_correct']!,
+          _consecutiveCorrectMeta,
+        ),
+      );
+    }
+    if (data.containsKey('in_wrong_book')) {
+      context.handle(
+        _inWrongBookMeta,
+        inWrongBook.isAcceptableOrUnknown(
+          data['in_wrong_book']!,
+          _inWrongBookMeta,
+        ),
+      );
+    }
+    if (data.containsKey('last_user_answer')) {
+      context.handle(
+        _lastUserAnswerMeta,
+        lastUserAnswer.isAcceptableOrUnknown(
+          data['last_user_answer']!,
+          _lastUserAnswerMeta,
+        ),
+      );
+    }
+    if (data.containsKey('last_outcome')) {
+      context.handle(
+        _lastOutcomeMeta,
+        lastOutcome.isAcceptableOrUnknown(
+          data['last_outcome']!,
+          _lastOutcomeMeta,
+        ),
+      );
+    }
+    if (data.containsKey('last_answered_at')) {
+      context.handle(
+        _lastAnsweredAtMeta,
+        lastAnsweredAt.isAcceptableOrUnknown(
+          data['last_answered_at']!,
+          _lastAnsweredAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('daily_attempts_json')) {
+      context.handle(
+        _dailyAttemptsJsonMeta,
+        dailyAttemptsJson.isAcceptableOrUnknown(
+          data['daily_attempts_json']!,
+          _dailyAttemptsJsonMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  DeckQuestion map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return DeckQuestion(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      deckId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}deck_id'],
+      )!,
+      orderIndex: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}order_index'],
+      )!,
+      questionType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}question_type'],
+      )!,
+      stem: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}stem'],
+      )!,
+      optionsJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}options_json'],
+      )!,
+      answer: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}answer'],
+      )!,
+      analysis: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}analysis'],
+      )!,
+      sectionTitle: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}section_title'],
+      )!,
+      figureImagePath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}figure_image_path'],
+      ),
+      isFavorite: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_favorite'],
+      )!,
+      attemptCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}attempt_count'],
+      )!,
+      correctCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}correct_count'],
+      )!,
+      wrongCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}wrong_count'],
+      )!,
+      consecutiveCorrect: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}consecutive_correct'],
+      )!,
+      inWrongBook: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}in_wrong_book'],
+      )!,
+      lastUserAnswer: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_user_answer'],
+      ),
+      lastOutcome: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_outcome'],
+      ),
+      lastAnsweredAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}last_answered_at'],
+      ),
+      dailyAttemptsJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}daily_attempts_json'],
+      ),
+    );
+  }
+
+  @override
+  $DeckQuestionsTable createAlias(String alias) {
+    return $DeckQuestionsTable(attachedDatabase, alias);
+  }
+}
+
+class DeckQuestion extends DataClass implements Insertable<DeckQuestion> {
+  final String id;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final String deckId;
+  final int orderIndex;
+  final String questionType;
+  final String stem;
+  final String optionsJson;
+  final String answer;
+  final String analysis;
+  final String sectionTitle;
+  final String? figureImagePath;
+  final bool isFavorite;
+  final int attemptCount;
+  final int correctCount;
+  final int wrongCount;
+  final int consecutiveCorrect;
+  final bool inWrongBook;
+  final String? lastUserAnswer;
+  final String? lastOutcome;
+  final DateTime? lastAnsweredAt;
+  final String? dailyAttemptsJson;
+  const DeckQuestion({
+    required this.id,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.deckId,
+    required this.orderIndex,
+    required this.questionType,
+    required this.stem,
+    required this.optionsJson,
+    required this.answer,
+    required this.analysis,
+    required this.sectionTitle,
+    this.figureImagePath,
+    required this.isFavorite,
+    required this.attemptCount,
+    required this.correctCount,
+    required this.wrongCount,
+    required this.consecutiveCorrect,
+    required this.inWrongBook,
+    this.lastUserAnswer,
+    this.lastOutcome,
+    this.lastAnsweredAt,
+    this.dailyAttemptsJson,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    map['deck_id'] = Variable<String>(deckId);
+    map['order_index'] = Variable<int>(orderIndex);
+    map['question_type'] = Variable<String>(questionType);
+    map['stem'] = Variable<String>(stem);
+    map['options_json'] = Variable<String>(optionsJson);
+    map['answer'] = Variable<String>(answer);
+    map['analysis'] = Variable<String>(analysis);
+    map['section_title'] = Variable<String>(sectionTitle);
+    if (!nullToAbsent || figureImagePath != null) {
+      map['figure_image_path'] = Variable<String>(figureImagePath);
+    }
+    map['is_favorite'] = Variable<bool>(isFavorite);
+    map['attempt_count'] = Variable<int>(attemptCount);
+    map['correct_count'] = Variable<int>(correctCount);
+    map['wrong_count'] = Variable<int>(wrongCount);
+    map['consecutive_correct'] = Variable<int>(consecutiveCorrect);
+    map['in_wrong_book'] = Variable<bool>(inWrongBook);
+    if (!nullToAbsent || lastUserAnswer != null) {
+      map['last_user_answer'] = Variable<String>(lastUserAnswer);
+    }
+    if (!nullToAbsent || lastOutcome != null) {
+      map['last_outcome'] = Variable<String>(lastOutcome);
+    }
+    if (!nullToAbsent || lastAnsweredAt != null) {
+      map['last_answered_at'] = Variable<DateTime>(lastAnsweredAt);
+    }
+    if (!nullToAbsent || dailyAttemptsJson != null) {
+      map['daily_attempts_json'] = Variable<String>(dailyAttemptsJson);
+    }
+    return map;
+  }
+
+  DeckQuestionsCompanion toCompanion(bool nullToAbsent) {
+    return DeckQuestionsCompanion(
+      id: Value(id),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      deckId: Value(deckId),
+      orderIndex: Value(orderIndex),
+      questionType: Value(questionType),
+      stem: Value(stem),
+      optionsJson: Value(optionsJson),
+      answer: Value(answer),
+      analysis: Value(analysis),
+      sectionTitle: Value(sectionTitle),
+      figureImagePath: figureImagePath == null && nullToAbsent
+          ? const Value.absent()
+          : Value(figureImagePath),
+      isFavorite: Value(isFavorite),
+      attemptCount: Value(attemptCount),
+      correctCount: Value(correctCount),
+      wrongCount: Value(wrongCount),
+      consecutiveCorrect: Value(consecutiveCorrect),
+      inWrongBook: Value(inWrongBook),
+      lastUserAnswer: lastUserAnswer == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastUserAnswer),
+      lastOutcome: lastOutcome == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastOutcome),
+      lastAnsweredAt: lastAnsweredAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastAnsweredAt),
+      dailyAttemptsJson: dailyAttemptsJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(dailyAttemptsJson),
+    );
+  }
+
+  factory DeckQuestion.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return DeckQuestion(
+      id: serializer.fromJson<String>(json['id']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      deckId: serializer.fromJson<String>(json['deckId']),
+      orderIndex: serializer.fromJson<int>(json['orderIndex']),
+      questionType: serializer.fromJson<String>(json['questionType']),
+      stem: serializer.fromJson<String>(json['stem']),
+      optionsJson: serializer.fromJson<String>(json['optionsJson']),
+      answer: serializer.fromJson<String>(json['answer']),
+      analysis: serializer.fromJson<String>(json['analysis']),
+      sectionTitle: serializer.fromJson<String>(json['sectionTitle']),
+      figureImagePath: serializer.fromJson<String?>(json['figureImagePath']),
+      isFavorite: serializer.fromJson<bool>(json['isFavorite']),
+      attemptCount: serializer.fromJson<int>(json['attemptCount']),
+      correctCount: serializer.fromJson<int>(json['correctCount']),
+      wrongCount: serializer.fromJson<int>(json['wrongCount']),
+      consecutiveCorrect: serializer.fromJson<int>(json['consecutiveCorrect']),
+      inWrongBook: serializer.fromJson<bool>(json['inWrongBook']),
+      lastUserAnswer: serializer.fromJson<String?>(json['lastUserAnswer']),
+      lastOutcome: serializer.fromJson<String?>(json['lastOutcome']),
+      lastAnsweredAt: serializer.fromJson<DateTime?>(json['lastAnsweredAt']),
+      dailyAttemptsJson: serializer.fromJson<String?>(
+        json['dailyAttemptsJson'],
+      ),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'deckId': serializer.toJson<String>(deckId),
+      'orderIndex': serializer.toJson<int>(orderIndex),
+      'questionType': serializer.toJson<String>(questionType),
+      'stem': serializer.toJson<String>(stem),
+      'optionsJson': serializer.toJson<String>(optionsJson),
+      'answer': serializer.toJson<String>(answer),
+      'analysis': serializer.toJson<String>(analysis),
+      'sectionTitle': serializer.toJson<String>(sectionTitle),
+      'figureImagePath': serializer.toJson<String?>(figureImagePath),
+      'isFavorite': serializer.toJson<bool>(isFavorite),
+      'attemptCount': serializer.toJson<int>(attemptCount),
+      'correctCount': serializer.toJson<int>(correctCount),
+      'wrongCount': serializer.toJson<int>(wrongCount),
+      'consecutiveCorrect': serializer.toJson<int>(consecutiveCorrect),
+      'inWrongBook': serializer.toJson<bool>(inWrongBook),
+      'lastUserAnswer': serializer.toJson<String?>(lastUserAnswer),
+      'lastOutcome': serializer.toJson<String?>(lastOutcome),
+      'lastAnsweredAt': serializer.toJson<DateTime?>(lastAnsweredAt),
+      'dailyAttemptsJson': serializer.toJson<String?>(dailyAttemptsJson),
+    };
+  }
+
+  DeckQuestion copyWith({
+    String? id,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    String? deckId,
+    int? orderIndex,
+    String? questionType,
+    String? stem,
+    String? optionsJson,
+    String? answer,
+    String? analysis,
+    String? sectionTitle,
+    Value<String?> figureImagePath = const Value.absent(),
+    bool? isFavorite,
+    int? attemptCount,
+    int? correctCount,
+    int? wrongCount,
+    int? consecutiveCorrect,
+    bool? inWrongBook,
+    Value<String?> lastUserAnswer = const Value.absent(),
+    Value<String?> lastOutcome = const Value.absent(),
+    Value<DateTime?> lastAnsweredAt = const Value.absent(),
+    Value<String?> dailyAttemptsJson = const Value.absent(),
+  }) => DeckQuestion(
+    id: id ?? this.id,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    deckId: deckId ?? this.deckId,
+    orderIndex: orderIndex ?? this.orderIndex,
+    questionType: questionType ?? this.questionType,
+    stem: stem ?? this.stem,
+    optionsJson: optionsJson ?? this.optionsJson,
+    answer: answer ?? this.answer,
+    analysis: analysis ?? this.analysis,
+    sectionTitle: sectionTitle ?? this.sectionTitle,
+    figureImagePath: figureImagePath.present
+        ? figureImagePath.value
+        : this.figureImagePath,
+    isFavorite: isFavorite ?? this.isFavorite,
+    attemptCount: attemptCount ?? this.attemptCount,
+    correctCount: correctCount ?? this.correctCount,
+    wrongCount: wrongCount ?? this.wrongCount,
+    consecutiveCorrect: consecutiveCorrect ?? this.consecutiveCorrect,
+    inWrongBook: inWrongBook ?? this.inWrongBook,
+    lastUserAnswer: lastUserAnswer.present
+        ? lastUserAnswer.value
+        : this.lastUserAnswer,
+    lastOutcome: lastOutcome.present ? lastOutcome.value : this.lastOutcome,
+    lastAnsweredAt: lastAnsweredAt.present
+        ? lastAnsweredAt.value
+        : this.lastAnsweredAt,
+    dailyAttemptsJson: dailyAttemptsJson.present
+        ? dailyAttemptsJson.value
+        : this.dailyAttemptsJson,
+  );
+  DeckQuestion copyWithCompanion(DeckQuestionsCompanion data) {
+    return DeckQuestion(
+      id: data.id.present ? data.id.value : this.id,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      deckId: data.deckId.present ? data.deckId.value : this.deckId,
+      orderIndex: data.orderIndex.present
+          ? data.orderIndex.value
+          : this.orderIndex,
+      questionType: data.questionType.present
+          ? data.questionType.value
+          : this.questionType,
+      stem: data.stem.present ? data.stem.value : this.stem,
+      optionsJson: data.optionsJson.present
+          ? data.optionsJson.value
+          : this.optionsJson,
+      answer: data.answer.present ? data.answer.value : this.answer,
+      analysis: data.analysis.present ? data.analysis.value : this.analysis,
+      sectionTitle: data.sectionTitle.present
+          ? data.sectionTitle.value
+          : this.sectionTitle,
+      figureImagePath: data.figureImagePath.present
+          ? data.figureImagePath.value
+          : this.figureImagePath,
+      isFavorite: data.isFavorite.present
+          ? data.isFavorite.value
+          : this.isFavorite,
+      attemptCount: data.attemptCount.present
+          ? data.attemptCount.value
+          : this.attemptCount,
+      correctCount: data.correctCount.present
+          ? data.correctCount.value
+          : this.correctCount,
+      wrongCount: data.wrongCount.present
+          ? data.wrongCount.value
+          : this.wrongCount,
+      consecutiveCorrect: data.consecutiveCorrect.present
+          ? data.consecutiveCorrect.value
+          : this.consecutiveCorrect,
+      inWrongBook: data.inWrongBook.present
+          ? data.inWrongBook.value
+          : this.inWrongBook,
+      lastUserAnswer: data.lastUserAnswer.present
+          ? data.lastUserAnswer.value
+          : this.lastUserAnswer,
+      lastOutcome: data.lastOutcome.present
+          ? data.lastOutcome.value
+          : this.lastOutcome,
+      lastAnsweredAt: data.lastAnsweredAt.present
+          ? data.lastAnsweredAt.value
+          : this.lastAnsweredAt,
+      dailyAttemptsJson: data.dailyAttemptsJson.present
+          ? data.dailyAttemptsJson.value
+          : this.dailyAttemptsJson,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DeckQuestion(')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('deckId: $deckId, ')
+          ..write('orderIndex: $orderIndex, ')
+          ..write('questionType: $questionType, ')
+          ..write('stem: $stem, ')
+          ..write('optionsJson: $optionsJson, ')
+          ..write('answer: $answer, ')
+          ..write('analysis: $analysis, ')
+          ..write('sectionTitle: $sectionTitle, ')
+          ..write('figureImagePath: $figureImagePath, ')
+          ..write('isFavorite: $isFavorite, ')
+          ..write('attemptCount: $attemptCount, ')
+          ..write('correctCount: $correctCount, ')
+          ..write('wrongCount: $wrongCount, ')
+          ..write('consecutiveCorrect: $consecutiveCorrect, ')
+          ..write('inWrongBook: $inWrongBook, ')
+          ..write('lastUserAnswer: $lastUserAnswer, ')
+          ..write('lastOutcome: $lastOutcome, ')
+          ..write('lastAnsweredAt: $lastAnsweredAt, ')
+          ..write('dailyAttemptsJson: $dailyAttemptsJson')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hashAll([
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    deckId,
+    orderIndex,
+    questionType,
+    stem,
+    optionsJson,
+    answer,
+    analysis,
+    sectionTitle,
+    figureImagePath,
+    isFavorite,
+    attemptCount,
+    correctCount,
+    wrongCount,
+    consecutiveCorrect,
+    inWrongBook,
+    lastUserAnswer,
+    lastOutcome,
+    lastAnsweredAt,
+    dailyAttemptsJson,
+  ]);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DeckQuestion &&
+          other.id == this.id &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.deckId == this.deckId &&
+          other.orderIndex == this.orderIndex &&
+          other.questionType == this.questionType &&
+          other.stem == this.stem &&
+          other.optionsJson == this.optionsJson &&
+          other.answer == this.answer &&
+          other.analysis == this.analysis &&
+          other.sectionTitle == this.sectionTitle &&
+          other.figureImagePath == this.figureImagePath &&
+          other.isFavorite == this.isFavorite &&
+          other.attemptCount == this.attemptCount &&
+          other.correctCount == this.correctCount &&
+          other.wrongCount == this.wrongCount &&
+          other.consecutiveCorrect == this.consecutiveCorrect &&
+          other.inWrongBook == this.inWrongBook &&
+          other.lastUserAnswer == this.lastUserAnswer &&
+          other.lastOutcome == this.lastOutcome &&
+          other.lastAnsweredAt == this.lastAnsweredAt &&
+          other.dailyAttemptsJson == this.dailyAttemptsJson);
+}
+
+class DeckQuestionsCompanion extends UpdateCompanion<DeckQuestion> {
+  final Value<String> id;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<String> deckId;
+  final Value<int> orderIndex;
+  final Value<String> questionType;
+  final Value<String> stem;
+  final Value<String> optionsJson;
+  final Value<String> answer;
+  final Value<String> analysis;
+  final Value<String> sectionTitle;
+  final Value<String?> figureImagePath;
+  final Value<bool> isFavorite;
+  final Value<int> attemptCount;
+  final Value<int> correctCount;
+  final Value<int> wrongCount;
+  final Value<int> consecutiveCorrect;
+  final Value<bool> inWrongBook;
+  final Value<String?> lastUserAnswer;
+  final Value<String?> lastOutcome;
+  final Value<DateTime?> lastAnsweredAt;
+  final Value<String?> dailyAttemptsJson;
+  final Value<int> rowid;
+  const DeckQuestionsCompanion({
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.deckId = const Value.absent(),
+    this.orderIndex = const Value.absent(),
+    this.questionType = const Value.absent(),
+    this.stem = const Value.absent(),
+    this.optionsJson = const Value.absent(),
+    this.answer = const Value.absent(),
+    this.analysis = const Value.absent(),
+    this.sectionTitle = const Value.absent(),
+    this.figureImagePath = const Value.absent(),
+    this.isFavorite = const Value.absent(),
+    this.attemptCount = const Value.absent(),
+    this.correctCount = const Value.absent(),
+    this.wrongCount = const Value.absent(),
+    this.consecutiveCorrect = const Value.absent(),
+    this.inWrongBook = const Value.absent(),
+    this.lastUserAnswer = const Value.absent(),
+    this.lastOutcome = const Value.absent(),
+    this.lastAnsweredAt = const Value.absent(),
+    this.dailyAttemptsJson = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  DeckQuestionsCompanion.insert({
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    required String deckId,
+    this.orderIndex = const Value.absent(),
+    this.questionType = const Value.absent(),
+    required String stem,
+    this.optionsJson = const Value.absent(),
+    this.answer = const Value.absent(),
+    this.analysis = const Value.absent(),
+    this.sectionTitle = const Value.absent(),
+    this.figureImagePath = const Value.absent(),
+    this.isFavorite = const Value.absent(),
+    this.attemptCount = const Value.absent(),
+    this.correctCount = const Value.absent(),
+    this.wrongCount = const Value.absent(),
+    this.consecutiveCorrect = const Value.absent(),
+    this.inWrongBook = const Value.absent(),
+    this.lastUserAnswer = const Value.absent(),
+    this.lastOutcome = const Value.absent(),
+    this.lastAnsweredAt = const Value.absent(),
+    this.dailyAttemptsJson = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : deckId = Value(deckId),
+       stem = Value(stem);
+  static Insertable<DeckQuestion> custom({
+    Expression<String>? id,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<String>? deckId,
+    Expression<int>? orderIndex,
+    Expression<String>? questionType,
+    Expression<String>? stem,
+    Expression<String>? optionsJson,
+    Expression<String>? answer,
+    Expression<String>? analysis,
+    Expression<String>? sectionTitle,
+    Expression<String>? figureImagePath,
+    Expression<bool>? isFavorite,
+    Expression<int>? attemptCount,
+    Expression<int>? correctCount,
+    Expression<int>? wrongCount,
+    Expression<int>? consecutiveCorrect,
+    Expression<bool>? inWrongBook,
+    Expression<String>? lastUserAnswer,
+    Expression<String>? lastOutcome,
+    Expression<DateTime>? lastAnsweredAt,
+    Expression<String>? dailyAttemptsJson,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (deckId != null) 'deck_id': deckId,
+      if (orderIndex != null) 'order_index': orderIndex,
+      if (questionType != null) 'question_type': questionType,
+      if (stem != null) 'stem': stem,
+      if (optionsJson != null) 'options_json': optionsJson,
+      if (answer != null) 'answer': answer,
+      if (analysis != null) 'analysis': analysis,
+      if (sectionTitle != null) 'section_title': sectionTitle,
+      if (figureImagePath != null) 'figure_image_path': figureImagePath,
+      if (isFavorite != null) 'is_favorite': isFavorite,
+      if (attemptCount != null) 'attempt_count': attemptCount,
+      if (correctCount != null) 'correct_count': correctCount,
+      if (wrongCount != null) 'wrong_count': wrongCount,
+      if (consecutiveCorrect != null) 'consecutive_correct': consecutiveCorrect,
+      if (inWrongBook != null) 'in_wrong_book': inWrongBook,
+      if (lastUserAnswer != null) 'last_user_answer': lastUserAnswer,
+      if (lastOutcome != null) 'last_outcome': lastOutcome,
+      if (lastAnsweredAt != null) 'last_answered_at': lastAnsweredAt,
+      if (dailyAttemptsJson != null) 'daily_attempts_json': dailyAttemptsJson,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  DeckQuestionsCompanion copyWith({
+    Value<String>? id,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<String>? deckId,
+    Value<int>? orderIndex,
+    Value<String>? questionType,
+    Value<String>? stem,
+    Value<String>? optionsJson,
+    Value<String>? answer,
+    Value<String>? analysis,
+    Value<String>? sectionTitle,
+    Value<String?>? figureImagePath,
+    Value<bool>? isFavorite,
+    Value<int>? attemptCount,
+    Value<int>? correctCount,
+    Value<int>? wrongCount,
+    Value<int>? consecutiveCorrect,
+    Value<bool>? inWrongBook,
+    Value<String?>? lastUserAnswer,
+    Value<String?>? lastOutcome,
+    Value<DateTime?>? lastAnsweredAt,
+    Value<String?>? dailyAttemptsJson,
+    Value<int>? rowid,
+  }) {
+    return DeckQuestionsCompanion(
+      id: id ?? this.id,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      deckId: deckId ?? this.deckId,
+      orderIndex: orderIndex ?? this.orderIndex,
+      questionType: questionType ?? this.questionType,
+      stem: stem ?? this.stem,
+      optionsJson: optionsJson ?? this.optionsJson,
+      answer: answer ?? this.answer,
+      analysis: analysis ?? this.analysis,
+      sectionTitle: sectionTitle ?? this.sectionTitle,
+      figureImagePath: figureImagePath ?? this.figureImagePath,
+      isFavorite: isFavorite ?? this.isFavorite,
+      attemptCount: attemptCount ?? this.attemptCount,
+      correctCount: correctCount ?? this.correctCount,
+      wrongCount: wrongCount ?? this.wrongCount,
+      consecutiveCorrect: consecutiveCorrect ?? this.consecutiveCorrect,
+      inWrongBook: inWrongBook ?? this.inWrongBook,
+      lastUserAnswer: lastUserAnswer ?? this.lastUserAnswer,
+      lastOutcome: lastOutcome ?? this.lastOutcome,
+      lastAnsweredAt: lastAnsweredAt ?? this.lastAnsweredAt,
+      dailyAttemptsJson: dailyAttemptsJson ?? this.dailyAttemptsJson,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (deckId.present) {
+      map['deck_id'] = Variable<String>(deckId.value);
+    }
+    if (orderIndex.present) {
+      map['order_index'] = Variable<int>(orderIndex.value);
+    }
+    if (questionType.present) {
+      map['question_type'] = Variable<String>(questionType.value);
+    }
+    if (stem.present) {
+      map['stem'] = Variable<String>(stem.value);
+    }
+    if (optionsJson.present) {
+      map['options_json'] = Variable<String>(optionsJson.value);
+    }
+    if (answer.present) {
+      map['answer'] = Variable<String>(answer.value);
+    }
+    if (analysis.present) {
+      map['analysis'] = Variable<String>(analysis.value);
+    }
+    if (sectionTitle.present) {
+      map['section_title'] = Variable<String>(sectionTitle.value);
+    }
+    if (figureImagePath.present) {
+      map['figure_image_path'] = Variable<String>(figureImagePath.value);
+    }
+    if (isFavorite.present) {
+      map['is_favorite'] = Variable<bool>(isFavorite.value);
+    }
+    if (attemptCount.present) {
+      map['attempt_count'] = Variable<int>(attemptCount.value);
+    }
+    if (correctCount.present) {
+      map['correct_count'] = Variable<int>(correctCount.value);
+    }
+    if (wrongCount.present) {
+      map['wrong_count'] = Variable<int>(wrongCount.value);
+    }
+    if (consecutiveCorrect.present) {
+      map['consecutive_correct'] = Variable<int>(consecutiveCorrect.value);
+    }
+    if (inWrongBook.present) {
+      map['in_wrong_book'] = Variable<bool>(inWrongBook.value);
+    }
+    if (lastUserAnswer.present) {
+      map['last_user_answer'] = Variable<String>(lastUserAnswer.value);
+    }
+    if (lastOutcome.present) {
+      map['last_outcome'] = Variable<String>(lastOutcome.value);
+    }
+    if (lastAnsweredAt.present) {
+      map['last_answered_at'] = Variable<DateTime>(lastAnsweredAt.value);
+    }
+    if (dailyAttemptsJson.present) {
+      map['daily_attempts_json'] = Variable<String>(dailyAttemptsJson.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DeckQuestionsCompanion(')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('deckId: $deckId, ')
+          ..write('orderIndex: $orderIndex, ')
+          ..write('questionType: $questionType, ')
+          ..write('stem: $stem, ')
+          ..write('optionsJson: $optionsJson, ')
+          ..write('answer: $answer, ')
+          ..write('analysis: $analysis, ')
+          ..write('sectionTitle: $sectionTitle, ')
+          ..write('figureImagePath: $figureImagePath, ')
+          ..write('isFavorite: $isFavorite, ')
+          ..write('attemptCount: $attemptCount, ')
+          ..write('correctCount: $correctCount, ')
+          ..write('wrongCount: $wrongCount, ')
+          ..write('consecutiveCorrect: $consecutiveCorrect, ')
+          ..write('inWrongBook: $inWrongBook, ')
+          ..write('lastUserAnswer: $lastUserAnswer, ')
+          ..write('lastOutcome: $lastOutcome, ')
+          ..write('lastAnsweredAt: $lastAnsweredAt, ')
+          ..write('dailyAttemptsJson: $dailyAttemptsJson, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $DeckExamRecordsTable extends DeckExamRecords
+    with TableInfo<$DeckExamRecordsTable, DeckExamRecord> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DeckExamRecordsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    clientDefault: newEntityId,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    clientDefault: databaseNow,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    clientDefault: databaseNow,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _deckIdMeta = const VerificationMeta('deckId');
+  @override
+  late final GeneratedColumn<String> deckId = GeneratedColumn<String>(
+    'deck_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES question_decks (id)',
+    ),
+  );
+  static const VerificationMeta _totalCountMeta = const VerificationMeta(
+    'totalCount',
+  );
+  @override
+  late final GeneratedColumn<int> totalCount = GeneratedColumn<int>(
+    'total_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _correctCountMeta = const VerificationMeta(
+    'correctCount',
+  );
+  @override
+  late final GeneratedColumn<int> correctCount = GeneratedColumn<int>(
+    'correct_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _wrongCountMeta = const VerificationMeta(
+    'wrongCount',
+  );
+  @override
+  late final GeneratedColumn<int> wrongCount = GeneratedColumn<int>(
+    'wrong_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _durationSecMeta = const VerificationMeta(
+    'durationSec',
+  );
+  @override
+  late final GeneratedColumn<int> durationSec = GeneratedColumn<int>(
+    'duration_sec',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _wrongQuestionIdsJsonMeta =
+      const VerificationMeta('wrongQuestionIdsJson');
+  @override
+  late final GeneratedColumn<String> wrongQuestionIdsJson =
+      GeneratedColumn<String>(
+        'wrong_question_ids_json',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('[]'),
+      );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    deckId,
+    totalCount,
+    correctCount,
+    wrongCount,
+    durationSec,
+    wrongQuestionIdsJson,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'deck_exam_records';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<DeckExamRecord> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    if (data.containsKey('deck_id')) {
+      context.handle(
+        _deckIdMeta,
+        deckId.isAcceptableOrUnknown(data['deck_id']!, _deckIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_deckIdMeta);
+    }
+    if (data.containsKey('total_count')) {
+      context.handle(
+        _totalCountMeta,
+        totalCount.isAcceptableOrUnknown(data['total_count']!, _totalCountMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_totalCountMeta);
+    }
+    if (data.containsKey('correct_count')) {
+      context.handle(
+        _correctCountMeta,
+        correctCount.isAcceptableOrUnknown(
+          data['correct_count']!,
+          _correctCountMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_correctCountMeta);
+    }
+    if (data.containsKey('wrong_count')) {
+      context.handle(
+        _wrongCountMeta,
+        wrongCount.isAcceptableOrUnknown(data['wrong_count']!, _wrongCountMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_wrongCountMeta);
+    }
+    if (data.containsKey('duration_sec')) {
+      context.handle(
+        _durationSecMeta,
+        durationSec.isAcceptableOrUnknown(
+          data['duration_sec']!,
+          _durationSecMeta,
+        ),
+      );
+    }
+    if (data.containsKey('wrong_question_ids_json')) {
+      context.handle(
+        _wrongQuestionIdsJsonMeta,
+        wrongQuestionIdsJson.isAcceptableOrUnknown(
+          data['wrong_question_ids_json']!,
+          _wrongQuestionIdsJsonMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  DeckExamRecord map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return DeckExamRecord(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      deckId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}deck_id'],
+      )!,
+      totalCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}total_count'],
+      )!,
+      correctCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}correct_count'],
+      )!,
+      wrongCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}wrong_count'],
+      )!,
+      durationSec: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}duration_sec'],
+      )!,
+      wrongQuestionIdsJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}wrong_question_ids_json'],
+      )!,
+    );
+  }
+
+  @override
+  $DeckExamRecordsTable createAlias(String alias) {
+    return $DeckExamRecordsTable(attachedDatabase, alias);
+  }
+}
+
+class DeckExamRecord extends DataClass implements Insertable<DeckExamRecord> {
+  final String id;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final String deckId;
+  final int totalCount;
+  final int correctCount;
+  final int wrongCount;
+  final int durationSec;
+  final String wrongQuestionIdsJson;
+  const DeckExamRecord({
+    required this.id,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.deckId,
+    required this.totalCount,
+    required this.correctCount,
+    required this.wrongCount,
+    required this.durationSec,
+    required this.wrongQuestionIdsJson,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    map['deck_id'] = Variable<String>(deckId);
+    map['total_count'] = Variable<int>(totalCount);
+    map['correct_count'] = Variable<int>(correctCount);
+    map['wrong_count'] = Variable<int>(wrongCount);
+    map['duration_sec'] = Variable<int>(durationSec);
+    map['wrong_question_ids_json'] = Variable<String>(wrongQuestionIdsJson);
+    return map;
+  }
+
+  DeckExamRecordsCompanion toCompanion(bool nullToAbsent) {
+    return DeckExamRecordsCompanion(
+      id: Value(id),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      deckId: Value(deckId),
+      totalCount: Value(totalCount),
+      correctCount: Value(correctCount),
+      wrongCount: Value(wrongCount),
+      durationSec: Value(durationSec),
+      wrongQuestionIdsJson: Value(wrongQuestionIdsJson),
+    );
+  }
+
+  factory DeckExamRecord.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return DeckExamRecord(
+      id: serializer.fromJson<String>(json['id']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      deckId: serializer.fromJson<String>(json['deckId']),
+      totalCount: serializer.fromJson<int>(json['totalCount']),
+      correctCount: serializer.fromJson<int>(json['correctCount']),
+      wrongCount: serializer.fromJson<int>(json['wrongCount']),
+      durationSec: serializer.fromJson<int>(json['durationSec']),
+      wrongQuestionIdsJson: serializer.fromJson<String>(
+        json['wrongQuestionIdsJson'],
+      ),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'deckId': serializer.toJson<String>(deckId),
+      'totalCount': serializer.toJson<int>(totalCount),
+      'correctCount': serializer.toJson<int>(correctCount),
+      'wrongCount': serializer.toJson<int>(wrongCount),
+      'durationSec': serializer.toJson<int>(durationSec),
+      'wrongQuestionIdsJson': serializer.toJson<String>(wrongQuestionIdsJson),
+    };
+  }
+
+  DeckExamRecord copyWith({
+    String? id,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    String? deckId,
+    int? totalCount,
+    int? correctCount,
+    int? wrongCount,
+    int? durationSec,
+    String? wrongQuestionIdsJson,
+  }) => DeckExamRecord(
+    id: id ?? this.id,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    deckId: deckId ?? this.deckId,
+    totalCount: totalCount ?? this.totalCount,
+    correctCount: correctCount ?? this.correctCount,
+    wrongCount: wrongCount ?? this.wrongCount,
+    durationSec: durationSec ?? this.durationSec,
+    wrongQuestionIdsJson: wrongQuestionIdsJson ?? this.wrongQuestionIdsJson,
+  );
+  DeckExamRecord copyWithCompanion(DeckExamRecordsCompanion data) {
+    return DeckExamRecord(
+      id: data.id.present ? data.id.value : this.id,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      deckId: data.deckId.present ? data.deckId.value : this.deckId,
+      totalCount: data.totalCount.present
+          ? data.totalCount.value
+          : this.totalCount,
+      correctCount: data.correctCount.present
+          ? data.correctCount.value
+          : this.correctCount,
+      wrongCount: data.wrongCount.present
+          ? data.wrongCount.value
+          : this.wrongCount,
+      durationSec: data.durationSec.present
+          ? data.durationSec.value
+          : this.durationSec,
+      wrongQuestionIdsJson: data.wrongQuestionIdsJson.present
+          ? data.wrongQuestionIdsJson.value
+          : this.wrongQuestionIdsJson,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DeckExamRecord(')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('deckId: $deckId, ')
+          ..write('totalCount: $totalCount, ')
+          ..write('correctCount: $correctCount, ')
+          ..write('wrongCount: $wrongCount, ')
+          ..write('durationSec: $durationSec, ')
+          ..write('wrongQuestionIdsJson: $wrongQuestionIdsJson')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    deckId,
+    totalCount,
+    correctCount,
+    wrongCount,
+    durationSec,
+    wrongQuestionIdsJson,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DeckExamRecord &&
+          other.id == this.id &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.deckId == this.deckId &&
+          other.totalCount == this.totalCount &&
+          other.correctCount == this.correctCount &&
+          other.wrongCount == this.wrongCount &&
+          other.durationSec == this.durationSec &&
+          other.wrongQuestionIdsJson == this.wrongQuestionIdsJson);
+}
+
+class DeckExamRecordsCompanion extends UpdateCompanion<DeckExamRecord> {
+  final Value<String> id;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<String> deckId;
+  final Value<int> totalCount;
+  final Value<int> correctCount;
+  final Value<int> wrongCount;
+  final Value<int> durationSec;
+  final Value<String> wrongQuestionIdsJson;
+  final Value<int> rowid;
+  const DeckExamRecordsCompanion({
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.deckId = const Value.absent(),
+    this.totalCount = const Value.absent(),
+    this.correctCount = const Value.absent(),
+    this.wrongCount = const Value.absent(),
+    this.durationSec = const Value.absent(),
+    this.wrongQuestionIdsJson = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  DeckExamRecordsCompanion.insert({
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    required String deckId,
+    required int totalCount,
+    required int correctCount,
+    required int wrongCount,
+    this.durationSec = const Value.absent(),
+    this.wrongQuestionIdsJson = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : deckId = Value(deckId),
+       totalCount = Value(totalCount),
+       correctCount = Value(correctCount),
+       wrongCount = Value(wrongCount);
+  static Insertable<DeckExamRecord> custom({
+    Expression<String>? id,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<String>? deckId,
+    Expression<int>? totalCount,
+    Expression<int>? correctCount,
+    Expression<int>? wrongCount,
+    Expression<int>? durationSec,
+    Expression<String>? wrongQuestionIdsJson,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (deckId != null) 'deck_id': deckId,
+      if (totalCount != null) 'total_count': totalCount,
+      if (correctCount != null) 'correct_count': correctCount,
+      if (wrongCount != null) 'wrong_count': wrongCount,
+      if (durationSec != null) 'duration_sec': durationSec,
+      if (wrongQuestionIdsJson != null)
+        'wrong_question_ids_json': wrongQuestionIdsJson,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  DeckExamRecordsCompanion copyWith({
+    Value<String>? id,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<String>? deckId,
+    Value<int>? totalCount,
+    Value<int>? correctCount,
+    Value<int>? wrongCount,
+    Value<int>? durationSec,
+    Value<String>? wrongQuestionIdsJson,
+    Value<int>? rowid,
+  }) {
+    return DeckExamRecordsCompanion(
+      id: id ?? this.id,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      deckId: deckId ?? this.deckId,
+      totalCount: totalCount ?? this.totalCount,
+      correctCount: correctCount ?? this.correctCount,
+      wrongCount: wrongCount ?? this.wrongCount,
+      durationSec: durationSec ?? this.durationSec,
+      wrongQuestionIdsJson: wrongQuestionIdsJson ?? this.wrongQuestionIdsJson,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (deckId.present) {
+      map['deck_id'] = Variable<String>(deckId.value);
+    }
+    if (totalCount.present) {
+      map['total_count'] = Variable<int>(totalCount.value);
+    }
+    if (correctCount.present) {
+      map['correct_count'] = Variable<int>(correctCount.value);
+    }
+    if (wrongCount.present) {
+      map['wrong_count'] = Variable<int>(wrongCount.value);
+    }
+    if (durationSec.present) {
+      map['duration_sec'] = Variable<int>(durationSec.value);
+    }
+    if (wrongQuestionIdsJson.present) {
+      map['wrong_question_ids_json'] = Variable<String>(
+        wrongQuestionIdsJson.value,
+      );
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DeckExamRecordsCompanion(')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('deckId: $deckId, ')
+          ..write('totalCount: $totalCount, ')
+          ..write('correctCount: $correctCount, ')
+          ..write('wrongCount: $wrongCount, ')
+          ..write('durationSec: $durationSec, ')
+          ..write('wrongQuestionIdsJson: $wrongQuestionIdsJson, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -7774,6 +10191,11 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     this,
   );
   late final $AchievementsTable achievements = $AchievementsTable(this);
+  late final $QuestionDecksTable questionDecks = $QuestionDecksTable(this);
+  late final $DeckQuestionsTable deckQuestions = $DeckQuestionsTable(this);
+  late final $DeckExamRecordsTable deckExamRecords = $DeckExamRecordsTable(
+    this,
+  );
   late final Index userCategoriesActiveName = Index(
     'user_categories_active_name',
     'CREATE UNIQUE INDEX user_categories_active_name ON user_categories (name) WHERE deleted_at IS NULL',
@@ -7818,6 +10240,14 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'practice_attempts_question',
     'CREATE INDEX practice_attempts_question ON practice_attempts (question_id)',
   );
+  late final Index deckQuestionsOrder = Index(
+    'deck_questions_order',
+    'CREATE INDEX deck_questions_order ON deck_questions (deck_id, order_index)',
+  );
+  late final Index deckQuestionsWrongBook = Index(
+    'deck_questions_wrong_book',
+    'CREATE INDEX deck_questions_wrong_book ON deck_questions (in_wrong_book, deleted_at)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -7834,6 +10264,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     practiceSessions,
     practiceAttempts,
     achievements,
+    questionDecks,
+    deckQuestions,
+    deckExamRecords,
     userCategoriesActiveName,
     knowledgeTagsSubjectName,
     knowledgeTagsMaterialWeight,
@@ -7845,6 +10278,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     questionsImportBatch,
     practiceAttemptsSession,
     practiceAttemptsQuestion,
+    deckQuestionsOrder,
+    deckQuestionsWrongBook,
   ];
 }
 
@@ -14060,6 +16495,1586 @@ typedef $$AchievementsTableProcessedTableManager =
       Achievement,
       PrefetchHooks Function()
     >;
+typedef $$QuestionDecksTableCreateCompanionBuilder =
+    QuestionDecksCompanion Function({
+      Value<String> id,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      required String title,
+      Value<String> category,
+      Value<int> lastPosition,
+      Value<int> sortOrder,
+      Value<int> rowid,
+    });
+typedef $$QuestionDecksTableUpdateCompanionBuilder =
+    QuestionDecksCompanion Function({
+      Value<String> id,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<String> title,
+      Value<String> category,
+      Value<int> lastPosition,
+      Value<int> sortOrder,
+      Value<int> rowid,
+    });
+
+final class $$QuestionDecksTableReferences
+    extends BaseReferences<_$AppDatabase, $QuestionDecksTable, QuestionDeck> {
+  $$QuestionDecksTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static MultiTypedResultKey<$DeckQuestionsTable, List<DeckQuestion>>
+  _deckQuestionsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.deckQuestions,
+    aliasName: 'question_decks__id__deck_questions__deck_id',
+  );
+
+  $$DeckQuestionsTableProcessedTableManager get deckQuestionsRefs {
+    final manager = $$DeckQuestionsTableTableManager(
+      $_db,
+      $_db.deckQuestions,
+    ).filter((f) => f.deckId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_deckQuestionsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$DeckExamRecordsTable, List<DeckExamRecord>>
+  _deckExamRecordsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.deckExamRecords,
+    aliasName: 'question_decks__id__deck_exam_records__deck_id',
+  );
+
+  $$DeckExamRecordsTableProcessedTableManager get deckExamRecordsRefs {
+    final manager = $$DeckExamRecordsTableTableManager(
+      $_db,
+      $_db.deckExamRecords,
+    ).filter((f) => f.deckId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _deckExamRecordsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$QuestionDecksTableFilterComposer
+    extends Composer<_$AppDatabase, $QuestionDecksTable> {
+  $$QuestionDecksTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get lastPosition => $composableBuilder(
+    column: $table.lastPosition,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> deckQuestionsRefs(
+    Expression<bool> Function($$DeckQuestionsTableFilterComposer f) f,
+  ) {
+    final $$DeckQuestionsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.deckQuestions,
+      getReferencedColumn: (t) => t.deckId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DeckQuestionsTableFilterComposer(
+            $db: $db,
+            $table: $db.deckQuestions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> deckExamRecordsRefs(
+    Expression<bool> Function($$DeckExamRecordsTableFilterComposer f) f,
+  ) {
+    final $$DeckExamRecordsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.deckExamRecords,
+      getReferencedColumn: (t) => t.deckId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DeckExamRecordsTableFilterComposer(
+            $db: $db,
+            $table: $db.deckExamRecords,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$QuestionDecksTableOrderingComposer
+    extends Composer<_$AppDatabase, $QuestionDecksTable> {
+  $$QuestionDecksTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get lastPosition => $composableBuilder(
+    column: $table.lastPosition,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$QuestionDecksTableAnnotationComposer
+    extends Composer<_$AppDatabase, $QuestionDecksTable> {
+  $$QuestionDecksTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get category =>
+      $composableBuilder(column: $table.category, builder: (column) => column);
+
+  GeneratedColumn<int> get lastPosition => $composableBuilder(
+    column: $table.lastPosition,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get sortOrder =>
+      $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+
+  Expression<T> deckQuestionsRefs<T extends Object>(
+    Expression<T> Function($$DeckQuestionsTableAnnotationComposer a) f,
+  ) {
+    final $$DeckQuestionsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.deckQuestions,
+      getReferencedColumn: (t) => t.deckId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DeckQuestionsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.deckQuestions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> deckExamRecordsRefs<T extends Object>(
+    Expression<T> Function($$DeckExamRecordsTableAnnotationComposer a) f,
+  ) {
+    final $$DeckExamRecordsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.deckExamRecords,
+      getReferencedColumn: (t) => t.deckId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DeckExamRecordsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.deckExamRecords,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$QuestionDecksTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $QuestionDecksTable,
+          QuestionDeck,
+          $$QuestionDecksTableFilterComposer,
+          $$QuestionDecksTableOrderingComposer,
+          $$QuestionDecksTableAnnotationComposer,
+          $$QuestionDecksTableCreateCompanionBuilder,
+          $$QuestionDecksTableUpdateCompanionBuilder,
+          (QuestionDeck, $$QuestionDecksTableReferences),
+          QuestionDeck,
+          PrefetchHooks Function({
+            bool deckQuestionsRefs,
+            bool deckExamRecordsRefs,
+          })
+        > {
+  $$QuestionDecksTableTableManager(_$AppDatabase db, $QuestionDecksTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$QuestionDecksTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$QuestionDecksTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$QuestionDecksTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String> category = const Value.absent(),
+                Value<int> lastPosition = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => QuestionDecksCompanion(
+                id: id,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                title: title,
+                category: category,
+                lastPosition: lastPosition,
+                sortOrder: sortOrder,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                required String title,
+                Value<String> category = const Value.absent(),
+                Value<int> lastPosition = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => QuestionDecksCompanion.insert(
+                id: id,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                title: title,
+                category: category,
+                lastPosition: lastPosition,
+                sortOrder: sortOrder,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$QuestionDecksTable, QuestionDeck>(table),
+                  $$QuestionDecksTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({deckQuestionsRefs = false, deckExamRecordsRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (deckQuestionsRefs) db.deckQuestions,
+                    if (deckExamRecordsRefs) db.deckExamRecords,
+                  ],
+                  addJoins: null,
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (deckQuestionsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          QuestionDeck,
+                          $QuestionDecksTable,
+                          DeckQuestion,
+                          $DeckQuestionsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$QuestionDecksTableReferences
+                              ._deckQuestionsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$QuestionDecksTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).deckQuestionsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'deck_id',
+                          typedResults: items,
+                        ),
+                      if (deckExamRecordsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          QuestionDeck,
+                          $QuestionDecksTable,
+                          DeckExamRecord,
+                          $DeckExamRecordsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$QuestionDecksTableReferences
+                              ._deckExamRecordsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$QuestionDecksTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).deckExamRecordsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'deck_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$QuestionDecksTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $QuestionDecksTable,
+      QuestionDeck,
+      $$QuestionDecksTableFilterComposer,
+      $$QuestionDecksTableOrderingComposer,
+      $$QuestionDecksTableAnnotationComposer,
+      $$QuestionDecksTableCreateCompanionBuilder,
+      $$QuestionDecksTableUpdateCompanionBuilder,
+      (QuestionDeck, $$QuestionDecksTableReferences),
+      QuestionDeck,
+      PrefetchHooks Function({bool deckQuestionsRefs, bool deckExamRecordsRefs})
+    >;
+typedef $$DeckQuestionsTableCreateCompanionBuilder =
+    DeckQuestionsCompanion Function({
+      Value<String> id,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      required String deckId,
+      Value<int> orderIndex,
+      Value<String> questionType,
+      required String stem,
+      Value<String> optionsJson,
+      Value<String> answer,
+      Value<String> analysis,
+      Value<String> sectionTitle,
+      Value<String?> figureImagePath,
+      Value<bool> isFavorite,
+      Value<int> attemptCount,
+      Value<int> correctCount,
+      Value<int> wrongCount,
+      Value<int> consecutiveCorrect,
+      Value<bool> inWrongBook,
+      Value<String?> lastUserAnswer,
+      Value<String?> lastOutcome,
+      Value<DateTime?> lastAnsweredAt,
+      Value<String?> dailyAttemptsJson,
+      Value<int> rowid,
+    });
+typedef $$DeckQuestionsTableUpdateCompanionBuilder =
+    DeckQuestionsCompanion Function({
+      Value<String> id,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<String> deckId,
+      Value<int> orderIndex,
+      Value<String> questionType,
+      Value<String> stem,
+      Value<String> optionsJson,
+      Value<String> answer,
+      Value<String> analysis,
+      Value<String> sectionTitle,
+      Value<String?> figureImagePath,
+      Value<bool> isFavorite,
+      Value<int> attemptCount,
+      Value<int> correctCount,
+      Value<int> wrongCount,
+      Value<int> consecutiveCorrect,
+      Value<bool> inWrongBook,
+      Value<String?> lastUserAnswer,
+      Value<String?> lastOutcome,
+      Value<DateTime?> lastAnsweredAt,
+      Value<String?> dailyAttemptsJson,
+      Value<int> rowid,
+    });
+
+final class $$DeckQuestionsTableReferences
+    extends BaseReferences<_$AppDatabase, $DeckQuestionsTable, DeckQuestion> {
+  $$DeckQuestionsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $QuestionDecksTable _deckIdTable(_$AppDatabase db) => db.questionDecks
+      .createAlias('deck_questions__deck_id__question_decks__id');
+
+  $$QuestionDecksTableProcessedTableManager get deckId {
+    final $_column = $_itemColumn<String>('deck_id')!;
+
+    final manager = $$QuestionDecksTableTableManager(
+      $_db,
+      $_db.questionDecks,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_deckIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$DeckQuestionsTableFilterComposer
+    extends Composer<_$AppDatabase, $DeckQuestionsTable> {
+  $$DeckQuestionsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get orderIndex => $composableBuilder(
+    column: $table.orderIndex,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get questionType => $composableBuilder(
+    column: $table.questionType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get stem => $composableBuilder(
+    column: $table.stem,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get optionsJson => $composableBuilder(
+    column: $table.optionsJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get answer => $composableBuilder(
+    column: $table.answer,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get analysis => $composableBuilder(
+    column: $table.analysis,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sectionTitle => $composableBuilder(
+    column: $table.sectionTitle,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get figureImagePath => $composableBuilder(
+    column: $table.figureImagePath,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isFavorite => $composableBuilder(
+    column: $table.isFavorite,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get attemptCount => $composableBuilder(
+    column: $table.attemptCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get correctCount => $composableBuilder(
+    column: $table.correctCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get wrongCount => $composableBuilder(
+    column: $table.wrongCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get consecutiveCorrect => $composableBuilder(
+    column: $table.consecutiveCorrect,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get inWrongBook => $composableBuilder(
+    column: $table.inWrongBook,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastUserAnswer => $composableBuilder(
+    column: $table.lastUserAnswer,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastOutcome => $composableBuilder(
+    column: $table.lastOutcome,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get lastAnsweredAt => $composableBuilder(
+    column: $table.lastAnsweredAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get dailyAttemptsJson => $composableBuilder(
+    column: $table.dailyAttemptsJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$QuestionDecksTableFilterComposer get deckId {
+    final $$QuestionDecksTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.deckId,
+      referencedTable: $db.questionDecks,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$QuestionDecksTableFilterComposer(
+            $db: $db,
+            $table: $db.questionDecks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$DeckQuestionsTableOrderingComposer
+    extends Composer<_$AppDatabase, $DeckQuestionsTable> {
+  $$DeckQuestionsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get orderIndex => $composableBuilder(
+    column: $table.orderIndex,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get questionType => $composableBuilder(
+    column: $table.questionType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get stem => $composableBuilder(
+    column: $table.stem,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get optionsJson => $composableBuilder(
+    column: $table.optionsJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get answer => $composableBuilder(
+    column: $table.answer,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get analysis => $composableBuilder(
+    column: $table.analysis,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sectionTitle => $composableBuilder(
+    column: $table.sectionTitle,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get figureImagePath => $composableBuilder(
+    column: $table.figureImagePath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isFavorite => $composableBuilder(
+    column: $table.isFavorite,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get attemptCount => $composableBuilder(
+    column: $table.attemptCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get correctCount => $composableBuilder(
+    column: $table.correctCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get wrongCount => $composableBuilder(
+    column: $table.wrongCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get consecutiveCorrect => $composableBuilder(
+    column: $table.consecutiveCorrect,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get inWrongBook => $composableBuilder(
+    column: $table.inWrongBook,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastUserAnswer => $composableBuilder(
+    column: $table.lastUserAnswer,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastOutcome => $composableBuilder(
+    column: $table.lastOutcome,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get lastAnsweredAt => $composableBuilder(
+    column: $table.lastAnsweredAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get dailyAttemptsJson => $composableBuilder(
+    column: $table.dailyAttemptsJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$QuestionDecksTableOrderingComposer get deckId {
+    final $$QuestionDecksTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.deckId,
+      referencedTable: $db.questionDecks,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$QuestionDecksTableOrderingComposer(
+            $db: $db,
+            $table: $db.questionDecks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$DeckQuestionsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $DeckQuestionsTable> {
+  $$DeckQuestionsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<int> get orderIndex => $composableBuilder(
+    column: $table.orderIndex,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get questionType => $composableBuilder(
+    column: $table.questionType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get stem =>
+      $composableBuilder(column: $table.stem, builder: (column) => column);
+
+  GeneratedColumn<String> get optionsJson => $composableBuilder(
+    column: $table.optionsJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get answer =>
+      $composableBuilder(column: $table.answer, builder: (column) => column);
+
+  GeneratedColumn<String> get analysis =>
+      $composableBuilder(column: $table.analysis, builder: (column) => column);
+
+  GeneratedColumn<String> get sectionTitle => $composableBuilder(
+    column: $table.sectionTitle,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get figureImagePath => $composableBuilder(
+    column: $table.figureImagePath,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get isFavorite => $composableBuilder(
+    column: $table.isFavorite,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get attemptCount => $composableBuilder(
+    column: $table.attemptCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get correctCount => $composableBuilder(
+    column: $table.correctCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get wrongCount => $composableBuilder(
+    column: $table.wrongCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get consecutiveCorrect => $composableBuilder(
+    column: $table.consecutiveCorrect,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get inWrongBook => $composableBuilder(
+    column: $table.inWrongBook,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get lastUserAnswer => $composableBuilder(
+    column: $table.lastUserAnswer,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get lastOutcome => $composableBuilder(
+    column: $table.lastOutcome,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get lastAnsweredAt => $composableBuilder(
+    column: $table.lastAnsweredAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get dailyAttemptsJson => $composableBuilder(
+    column: $table.dailyAttemptsJson,
+    builder: (column) => column,
+  );
+
+  $$QuestionDecksTableAnnotationComposer get deckId {
+    final $$QuestionDecksTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.deckId,
+      referencedTable: $db.questionDecks,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$QuestionDecksTableAnnotationComposer(
+            $db: $db,
+            $table: $db.questionDecks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$DeckQuestionsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $DeckQuestionsTable,
+          DeckQuestion,
+          $$DeckQuestionsTableFilterComposer,
+          $$DeckQuestionsTableOrderingComposer,
+          $$DeckQuestionsTableAnnotationComposer,
+          $$DeckQuestionsTableCreateCompanionBuilder,
+          $$DeckQuestionsTableUpdateCompanionBuilder,
+          (DeckQuestion, $$DeckQuestionsTableReferences),
+          DeckQuestion,
+          PrefetchHooks Function({bool deckId})
+        > {
+  $$DeckQuestionsTableTableManager(_$AppDatabase db, $DeckQuestionsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DeckQuestionsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$DeckQuestionsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$DeckQuestionsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<String> deckId = const Value.absent(),
+                Value<int> orderIndex = const Value.absent(),
+                Value<String> questionType = const Value.absent(),
+                Value<String> stem = const Value.absent(),
+                Value<String> optionsJson = const Value.absent(),
+                Value<String> answer = const Value.absent(),
+                Value<String> analysis = const Value.absent(),
+                Value<String> sectionTitle = const Value.absent(),
+                Value<String?> figureImagePath = const Value.absent(),
+                Value<bool> isFavorite = const Value.absent(),
+                Value<int> attemptCount = const Value.absent(),
+                Value<int> correctCount = const Value.absent(),
+                Value<int> wrongCount = const Value.absent(),
+                Value<int> consecutiveCorrect = const Value.absent(),
+                Value<bool> inWrongBook = const Value.absent(),
+                Value<String?> lastUserAnswer = const Value.absent(),
+                Value<String?> lastOutcome = const Value.absent(),
+                Value<DateTime?> lastAnsweredAt = const Value.absent(),
+                Value<String?> dailyAttemptsJson = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => DeckQuestionsCompanion(
+                id: id,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                deckId: deckId,
+                orderIndex: orderIndex,
+                questionType: questionType,
+                stem: stem,
+                optionsJson: optionsJson,
+                answer: answer,
+                analysis: analysis,
+                sectionTitle: sectionTitle,
+                figureImagePath: figureImagePath,
+                isFavorite: isFavorite,
+                attemptCount: attemptCount,
+                correctCount: correctCount,
+                wrongCount: wrongCount,
+                consecutiveCorrect: consecutiveCorrect,
+                inWrongBook: inWrongBook,
+                lastUserAnswer: lastUserAnswer,
+                lastOutcome: lastOutcome,
+                lastAnsweredAt: lastAnsweredAt,
+                dailyAttemptsJson: dailyAttemptsJson,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                required String deckId,
+                Value<int> orderIndex = const Value.absent(),
+                Value<String> questionType = const Value.absent(),
+                required String stem,
+                Value<String> optionsJson = const Value.absent(),
+                Value<String> answer = const Value.absent(),
+                Value<String> analysis = const Value.absent(),
+                Value<String> sectionTitle = const Value.absent(),
+                Value<String?> figureImagePath = const Value.absent(),
+                Value<bool> isFavorite = const Value.absent(),
+                Value<int> attemptCount = const Value.absent(),
+                Value<int> correctCount = const Value.absent(),
+                Value<int> wrongCount = const Value.absent(),
+                Value<int> consecutiveCorrect = const Value.absent(),
+                Value<bool> inWrongBook = const Value.absent(),
+                Value<String?> lastUserAnswer = const Value.absent(),
+                Value<String?> lastOutcome = const Value.absent(),
+                Value<DateTime?> lastAnsweredAt = const Value.absent(),
+                Value<String?> dailyAttemptsJson = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => DeckQuestionsCompanion.insert(
+                id: id,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                deckId: deckId,
+                orderIndex: orderIndex,
+                questionType: questionType,
+                stem: stem,
+                optionsJson: optionsJson,
+                answer: answer,
+                analysis: analysis,
+                sectionTitle: sectionTitle,
+                figureImagePath: figureImagePath,
+                isFavorite: isFavorite,
+                attemptCount: attemptCount,
+                correctCount: correctCount,
+                wrongCount: wrongCount,
+                consecutiveCorrect: consecutiveCorrect,
+                inWrongBook: inWrongBook,
+                lastUserAnswer: lastUserAnswer,
+                lastOutcome: lastOutcome,
+                lastAnsweredAt: lastAnsweredAt,
+                dailyAttemptsJson: dailyAttemptsJson,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$DeckQuestionsTable, DeckQuestion>(table),
+                  $$DeckQuestionsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({deckId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (deckId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.deckId,
+                        referencedTable: $$DeckQuestionsTableReferences
+                            ._deckIdTable(db),
+                        referencedColumn: $$DeckQuestionsTableReferences
+                            ._deckIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$DeckQuestionsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $DeckQuestionsTable,
+      DeckQuestion,
+      $$DeckQuestionsTableFilterComposer,
+      $$DeckQuestionsTableOrderingComposer,
+      $$DeckQuestionsTableAnnotationComposer,
+      $$DeckQuestionsTableCreateCompanionBuilder,
+      $$DeckQuestionsTableUpdateCompanionBuilder,
+      (DeckQuestion, $$DeckQuestionsTableReferences),
+      DeckQuestion,
+      PrefetchHooks Function({bool deckId})
+    >;
+typedef $$DeckExamRecordsTableCreateCompanionBuilder =
+    DeckExamRecordsCompanion Function({
+      Value<String> id,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      required String deckId,
+      required int totalCount,
+      required int correctCount,
+      required int wrongCount,
+      Value<int> durationSec,
+      Value<String> wrongQuestionIdsJson,
+      Value<int> rowid,
+    });
+typedef $$DeckExamRecordsTableUpdateCompanionBuilder =
+    DeckExamRecordsCompanion Function({
+      Value<String> id,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<String> deckId,
+      Value<int> totalCount,
+      Value<int> correctCount,
+      Value<int> wrongCount,
+      Value<int> durationSec,
+      Value<String> wrongQuestionIdsJson,
+      Value<int> rowid,
+    });
+
+final class $$DeckExamRecordsTableReferences
+    extends
+        BaseReferences<_$AppDatabase, $DeckExamRecordsTable, DeckExamRecord> {
+  $$DeckExamRecordsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $QuestionDecksTable _deckIdTable(_$AppDatabase db) => db.questionDecks
+      .createAlias('deck_exam_records__deck_id__question_decks__id');
+
+  $$QuestionDecksTableProcessedTableManager get deckId {
+    final $_column = $_itemColumn<String>('deck_id')!;
+
+    final manager = $$QuestionDecksTableTableManager(
+      $_db,
+      $_db.questionDecks,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_deckIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$DeckExamRecordsTableFilterComposer
+    extends Composer<_$AppDatabase, $DeckExamRecordsTable> {
+  $$DeckExamRecordsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get totalCount => $composableBuilder(
+    column: $table.totalCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get correctCount => $composableBuilder(
+    column: $table.correctCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get wrongCount => $composableBuilder(
+    column: $table.wrongCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get durationSec => $composableBuilder(
+    column: $table.durationSec,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get wrongQuestionIdsJson => $composableBuilder(
+    column: $table.wrongQuestionIdsJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$QuestionDecksTableFilterComposer get deckId {
+    final $$QuestionDecksTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.deckId,
+      referencedTable: $db.questionDecks,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$QuestionDecksTableFilterComposer(
+            $db: $db,
+            $table: $db.questionDecks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$DeckExamRecordsTableOrderingComposer
+    extends Composer<_$AppDatabase, $DeckExamRecordsTable> {
+  $$DeckExamRecordsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get totalCount => $composableBuilder(
+    column: $table.totalCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get correctCount => $composableBuilder(
+    column: $table.correctCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get wrongCount => $composableBuilder(
+    column: $table.wrongCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get durationSec => $composableBuilder(
+    column: $table.durationSec,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get wrongQuestionIdsJson => $composableBuilder(
+    column: $table.wrongQuestionIdsJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$QuestionDecksTableOrderingComposer get deckId {
+    final $$QuestionDecksTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.deckId,
+      referencedTable: $db.questionDecks,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$QuestionDecksTableOrderingComposer(
+            $db: $db,
+            $table: $db.questionDecks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$DeckExamRecordsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $DeckExamRecordsTable> {
+  $$DeckExamRecordsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<int> get totalCount => $composableBuilder(
+    column: $table.totalCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get correctCount => $composableBuilder(
+    column: $table.correctCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get wrongCount => $composableBuilder(
+    column: $table.wrongCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get durationSec => $composableBuilder(
+    column: $table.durationSec,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get wrongQuestionIdsJson => $composableBuilder(
+    column: $table.wrongQuestionIdsJson,
+    builder: (column) => column,
+  );
+
+  $$QuestionDecksTableAnnotationComposer get deckId {
+    final $$QuestionDecksTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.deckId,
+      referencedTable: $db.questionDecks,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$QuestionDecksTableAnnotationComposer(
+            $db: $db,
+            $table: $db.questionDecks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$DeckExamRecordsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $DeckExamRecordsTable,
+          DeckExamRecord,
+          $$DeckExamRecordsTableFilterComposer,
+          $$DeckExamRecordsTableOrderingComposer,
+          $$DeckExamRecordsTableAnnotationComposer,
+          $$DeckExamRecordsTableCreateCompanionBuilder,
+          $$DeckExamRecordsTableUpdateCompanionBuilder,
+          (DeckExamRecord, $$DeckExamRecordsTableReferences),
+          DeckExamRecord,
+          PrefetchHooks Function({bool deckId})
+        > {
+  $$DeckExamRecordsTableTableManager(
+    _$AppDatabase db,
+    $DeckExamRecordsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DeckExamRecordsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$DeckExamRecordsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$DeckExamRecordsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<String> deckId = const Value.absent(),
+                Value<int> totalCount = const Value.absent(),
+                Value<int> correctCount = const Value.absent(),
+                Value<int> wrongCount = const Value.absent(),
+                Value<int> durationSec = const Value.absent(),
+                Value<String> wrongQuestionIdsJson = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => DeckExamRecordsCompanion(
+                id: id,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                deckId: deckId,
+                totalCount: totalCount,
+                correctCount: correctCount,
+                wrongCount: wrongCount,
+                durationSec: durationSec,
+                wrongQuestionIdsJson: wrongQuestionIdsJson,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                required String deckId,
+                required int totalCount,
+                required int correctCount,
+                required int wrongCount,
+                Value<int> durationSec = const Value.absent(),
+                Value<String> wrongQuestionIdsJson = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => DeckExamRecordsCompanion.insert(
+                id: id,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                deckId: deckId,
+                totalCount: totalCount,
+                correctCount: correctCount,
+                wrongCount: wrongCount,
+                durationSec: durationSec,
+                wrongQuestionIdsJson: wrongQuestionIdsJson,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$DeckExamRecordsTable, DeckExamRecord>(table),
+                  $$DeckExamRecordsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({deckId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (deckId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.deckId,
+                        referencedTable: $$DeckExamRecordsTableReferences
+                            ._deckIdTable(db),
+                        referencedColumn: $$DeckExamRecordsTableReferences
+                            ._deckIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$DeckExamRecordsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $DeckExamRecordsTable,
+      DeckExamRecord,
+      $$DeckExamRecordsTableFilterComposer,
+      $$DeckExamRecordsTableOrderingComposer,
+      $$DeckExamRecordsTableAnnotationComposer,
+      $$DeckExamRecordsTableCreateCompanionBuilder,
+      $$DeckExamRecordsTableUpdateCompanionBuilder,
+      (DeckExamRecord, $$DeckExamRecordsTableReferences),
+      DeckExamRecord,
+      PrefetchHooks Function({bool deckId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -14086,4 +18101,10 @@ class $AppDatabaseManager {
       $$PracticeAttemptsTableTableManager(_db, _db.practiceAttempts);
   $$AchievementsTableTableManager get achievements =>
       $$AchievementsTableTableManager(_db, _db.achievements);
+  $$QuestionDecksTableTableManager get questionDecks =>
+      $$QuestionDecksTableTableManager(_db, _db.questionDecks);
+  $$DeckQuestionsTableTableManager get deckQuestions =>
+      $$DeckQuestionsTableTableManager(_db, _db.deckQuestions);
+  $$DeckExamRecordsTableTableManager get deckExamRecords =>
+      $$DeckExamRecordsTableTableManager(_db, _db.deckExamRecords);
 }

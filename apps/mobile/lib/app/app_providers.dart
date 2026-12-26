@@ -6,10 +6,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/database/analytics_repository.dart';
 import '../core/database/app_database.dart';
 import '../core/database/category_repository.dart';
+import '../core/database/deck_repository.dart';
 import '../core/database/knowledge_repository.dart';
 import '../core/database/mistake_repository.dart';
 import '../core/database/practice_repository.dart';
 import '../core/database/question_bank_repository.dart';
+import '../core/import/exam_paper_parser.dart';
+import '../core/network/deck_ai_service.dart';
 import '../core/network/gateway_client.dart';
 import '../core/network/gateway_settings.dart';
 import '../core/network/local_demo_gateway.dart';
@@ -18,6 +21,8 @@ import '../core/storage/backup_service.dart';
 import '../core/storage/file_export.dart';
 import '../core/storage/media_store.dart';
 import '../core/storage/sample_data_seeder.dart';
+import '../core/storage/sample_deck_seeder.dart';
+import '../core/storage/study_prefs.dart';
 import '../features/bank/bank_import_parser.dart';
 
 final databaseProvider = Provider<AppDatabase>((ref) {
@@ -74,6 +79,60 @@ final sampleDataSeederProvider = Provider<SampleDataSeeder>(
     mistakes: ref.watch(mistakeRepositoryProvider),
     knowledge: ref.watch(knowledgeRepositoryProvider),
     bank: ref.watch(questionBankRepositoryProvider),
+  ),
+);
+
+final examPaperParserProvider = Provider<ExamPaperParser>(
+  (_) => const ExamPaperParser(),
+);
+final deckRepositoryProvider = Provider<DeckRepository>(
+  (ref) => DriftDeckRepository(
+    ref.watch(databaseProvider),
+    parser: ref.watch(examPaperParserProvider),
+  ),
+);
+final decksWithStatsProvider = StreamProvider<List<DeckWithStats>>(
+  (ref) => ref.watch(deckRepositoryProvider).watchDecksWithStats(),
+);
+final overallBrushStatsProvider = StreamProvider<OverallBrushStats>(
+  (ref) => ref.watch(deckRepositoryProvider).watchOverallStats(),
+);
+final deckAiServiceProvider = Provider<DeckAiService>((ref) {
+  final store = ref.watch(gatewaySettingsProvider);
+  return DeckAiService(
+    parser: ref.watch(examPaperParserProvider),
+    resolveClient: () async {
+      final settings = await store.load();
+      if (settings.mode != AiConnectionMode.directApi ||
+          settings.directApiKey.trim().isEmpty) {
+        return null;
+      }
+      return store.client(settings: settings);
+    },
+  );
+});
+final studyPrefsStoreProvider = Provider<StudyPrefsStore>(
+  (_) => StudyPrefsStore(),
+);
+final studyPrefsProvider =
+    AsyncNotifierProvider<StudyPrefsNotifier, StudyPrefs>(
+      StudyPrefsNotifier.new,
+    );
+
+class StudyPrefsNotifier extends AsyncNotifier<StudyPrefs> {
+  @override
+  Future<StudyPrefs> build() => ref.watch(studyPrefsStoreProvider).load();
+
+  Future<void> updatePrefs(StudyPrefs Function(StudyPrefs) change) async {
+    final value = await ref.read(studyPrefsStoreProvider).update(change);
+    if (ref.mounted) state = AsyncData(value);
+  }
+}
+
+final sampleDeckSeederProvider = Provider<SampleDeckSeeder>(
+  (ref) => SampleDeckSeeder(
+    db: ref.watch(databaseProvider),
+    decks: ref.watch(deckRepositoryProvider),
   ),
 );
 
