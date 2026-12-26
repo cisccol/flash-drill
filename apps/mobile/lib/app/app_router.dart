@@ -1,20 +1,21 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../features/analytics/analytics_page.dart';
-import '../features/bank/question_bank_page.dart';
-import '../features/capture/capture_mistake_page.dart';
-import '../features/home/home_page.dart';
-import '../features/knowledge/course_detail_page.dart';
-import '../features/knowledge/knowledge_import_page.dart';
-import '../features/mistakes/category_manage_page.dart';
-import '../features/mistakes/mistake_detail_page.dart';
-import '../features/mistakes/mistakes_page.dart';
-import '../features/practice/flashcard_review_page.dart';
-import '../features/practice/practice_page.dart';
-import '../features/practice/practice_session_page.dart';
+import '../core/import/exam_paper_parser.dart';
+import '../features/brush/brush_home_page.dart';
+import '../features/brush/brush_models.dart';
+import '../features/brush/brush_session_page.dart';
+import '../features/decks/deck_detail_page.dart';
+import '../features/decks/decks_page.dart';
+import '../features/decks/favorites_page.dart';
+import '../features/decks/import_deck_page.dart';
+import '../features/decks/wrong_book_page.dart';
+import '../features/me/me_page.dart';
 import '../features/settings/settings_page.dart';
+import 'app_providers.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
@@ -23,92 +24,57 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, _, shell) => ApplicationShell(shell),
         branches: [
           StatefulShellBranch(
-            routes: [GoRoute(path: '/', builder: (_, _) => const HomePage())],
-          ),
-          StatefulShellBranch(
             routes: [
-              GoRoute(
-                path: '/mistakes',
-                builder: (_, _) => const MistakesPage(),
-              ),
+              GoRoute(path: '/', builder: (_, _) => const BrushHomePage()),
             ],
           ),
           StatefulShellBranch(
             routes: [
-              GoRoute(
-                path: '/practice',
-                builder: (_, _) => const PracticePage(),
-              ),
+              GoRoute(path: '/decks', builder: (_, _) => const DecksPage()),
             ],
           ),
           StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: '/analytics',
-                builder: (_, _) => const AnalyticsPage(),
-              ),
-            ],
+            routes: [GoRoute(path: '/me', builder: (_, _) => const MePage())],
           ),
         ],
       ),
       GoRoute(
-        path: '/practice/today',
-        builder: (_, _) => const PracticeSessionPage(mode: PracticeView.today),
-      ),
-      GoRoute(
-        path: '/practice/similar',
-        builder: (_, state) => PracticeSessionPage(
-          mode: PracticeView.similar,
-          initialMistakeId: state.uri.queryParameters['mistakeId'],
-        ),
-      ),
-      GoRoute(
-        path: '/practice/quiz',
+        path: '/brush',
         builder: (_, state) {
-          final rawTags = state.uri.queryParameters['tagIds'] ?? '';
-          final tags = rawTags
-              .split(',')
-              .map((e) => e.trim())
-              .where((e) => e.isNotEmpty)
-              .toSet();
-          return PracticeSessionPage(
-            mode: PracticeView.quiz,
-            initialMaterialId: state.uri.queryParameters['materialId'],
-            initialTagIds: tags,
+          final query = state.uri.queryParameters;
+          final questions = state.extra;
+          return BrushSessionPage(
+            mode: BrushMode.fromQuery(query['mode']),
+            deckId: query['deckId'],
+            startIndex: int.tryParse(query['startIndex'] ?? '') ?? 0,
+            count: int.tryParse(query['count'] ?? ''),
+            minutes: int.tryParse(query['minutes'] ?? '') ?? 0,
+            customQuestions: questions is List<ParsedExamQuestion>
+                ? questions
+                : const [],
           );
         },
       ),
       GoRoute(
-        path: '/practice/flashcards',
-        builder: (_, state) => FlashcardReviewPage(
-          materialId: state.uri.queryParameters['materialId'],
-        ),
-      ),
-      GoRoute(path: '/capture', builder: (_, _) => const CaptureMistakePage()),
-      GoRoute(
-        path: '/mistakes/:id',
+        path: '/decks/:id',
         builder: (_, state) =>
-            MistakeDetailPage(mistakeId: state.pathParameters['id']!),
+            DeckDetailPage(deckId: state.pathParameters['id']!),
       ),
       GoRoute(
-        path: '/mistakes/:id/edit',
+        path: '/import',
         builder: (_, state) =>
-            CaptureMistakePage(mistakeId: state.pathParameters['id']!),
+            ImportDeckPage(deckId: state.uri.queryParameters['deckId']),
       ),
       GoRoute(
-        path: '/knowledge/import',
-        builder: (_, _) => const KnowledgeImportPage(),
-      ),
-      GoRoute(
-        path: '/knowledge/course/:id',
+        path: '/wrong-book',
         builder: (_, state) =>
-            CourseDetailPage(materialId: state.pathParameters['id']!),
+            WrongBookPage(deckId: state.uri.queryParameters['deckId']),
       ),
       GoRoute(
-        path: '/categories',
-        builder: (_, _) => const CategoryManagePage(),
+        path: '/favorites',
+        builder: (_, state) =>
+            FavoritesPage(deckId: state.uri.queryParameters['deckId']),
       ),
-      GoRoute(path: '/bank', builder: (_, _) => const QuestionBankPage()),
       GoRoute(path: '/settings', builder: (_, _) => const SettingsPage()),
     ],
   );
@@ -116,13 +82,32 @@ final routerProvider = Provider<GoRouter>((ref) {
   return router;
 });
 
-class ApplicationShell extends StatelessWidget {
+class ApplicationShell extends ConsumerStatefulWidget {
   const ApplicationShell(this.shell, {super.key});
   final StatefulNavigationShell shell;
 
   @override
+  ConsumerState<ApplicationShell> createState() => _ApplicationShellState();
+}
+
+class _ApplicationShellState extends ConsumerState<ApplicationShell> {
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_seedStarterDeck());
+  }
+
+  Future<void> _seedStarterDeck() async {
+    try {
+      await ref.read(sampleDeckSeederProvider).ensureStarterDeckSeeded();
+    } catch (_) {
+      // The home screen offers manual loading if initial seeding fails.
+    }
+  }
+
+  @override
   Widget build(BuildContext context) => Scaffold(
-    body: shell,
+    body: widget.shell,
     bottomNavigationBar: DecoratedBox(
       decoration: BoxDecoration(
         border: Border(
@@ -130,29 +115,29 @@ class ApplicationShell extends StatelessWidget {
         ),
       ),
       child: NavigationBar(
-        selectedIndex: shell.currentIndex,
-        onDestinationSelected: (index) =>
-            shell.goBranch(index, initialLocation: index == shell.currentIndex),
+        selectedIndex: widget.shell.currentIndex,
+        onDestinationSelected: (index) {
+          if (index == 2) ref.invalidate(gatewayStatusProvider);
+          widget.shell.goBranch(
+            index,
+            initialLocation: index == widget.shell.currentIndex,
+          );
+        },
         destinations: const [
           NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home_rounded),
-            label: '首页',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.book_outlined),
-            selectedIcon: Icon(Icons.book_rounded),
-            label: '错题本',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.quiz_outlined),
-            selectedIcon: Icon(Icons.quiz_rounded),
+            icon: Icon(Icons.bolt_outlined),
+            selectedIcon: Icon(Icons.bolt_rounded),
             label: '刷题',
           ),
           NavigationDestination(
-            icon: Icon(Icons.insights_outlined),
-            selectedIcon: Icon(Icons.insights_rounded),
-            label: '学情',
+            icon: Icon(Icons.collections_bookmark_outlined),
+            selectedIcon: Icon(Icons.collections_bookmark_rounded),
+            label: '题库',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.person_outline_rounded),
+            selectedIcon: Icon(Icons.person_rounded),
+            label: '我的',
           ),
         ],
       ),

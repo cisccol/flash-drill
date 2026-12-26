@@ -63,6 +63,9 @@ final analyticsRepositoryProvider = Provider<AnalyticsRepository>(
 final gatewaySettingsProvider = Provider<GatewaySettingsStore>(
   (_) => PluginGatewaySettingsStore(),
 );
+final gatewayStatusProvider = FutureProvider<GatewaySettings>(
+  (ref) => ref.watch(gatewaySettingsProvider).load(),
+);
 final backupServiceProvider = Provider<BackupService>(
   (ref) =>
       BackupService(ref.watch(databaseProvider), ref.watch(mediaStoreProvider)),

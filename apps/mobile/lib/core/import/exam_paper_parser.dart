@@ -52,6 +52,26 @@ class ExamPaperParser {
     };
   }
 
+  /// Preserves source text for the optional, user-initiated AI import.
+  String extractFileText({
+    required String fileName,
+    required Uint8List bytes,
+  }) => switch (fileName.split('.').last.toLowerCase()) {
+    'docx' => DocxTextExtractor.extractText(bytes),
+    'xlsx' =>
+      _excelSheets(bytes)
+          .map(
+            (sheet) => [
+              sheet.$1,
+              for (final row in sheet.$2)
+                if (row.any((cell) => cell.trim().isNotEmpty)) row.join(' | '),
+            ].join('\n'),
+          )
+          .join('\n\n'),
+    'txt' || 'md' || 'json' || 'csv' => utf8.decode(bytes),
+    _ => throw const FormatException('请选择 DOCX、XLSX、JSON、TXT、MD 或 CSV 文件。'),
+  };
+
   ExamParseResult parsePlainText(String rawText) {
     final text = rawText
         .replaceFirst('\uFEFF', '')
@@ -368,21 +388,27 @@ class ExamPaperParser {
     return ExamParseResult(questions: questions, warnings: warnings);
   }
 
-  ExamParseResult parseExcelBytes(Uint8List bytes) {
+  Iterable<(String, List<List<String>>)> _excelSheets(Uint8List bytes) sync* {
     final workbook = Excel.decodeBytes(bytes);
+    for (final sheet in workbook.tables.values) {
+      yield (
+        sheet.sheetName,
+        [
+          for (final row in sheet.rows)
+            [for (final cell in row) cell?.value?.toString() ?? ''],
+        ],
+      );
+    }
+  }
+
+  ExamParseResult parseExcelBytes(Uint8List bytes) {
     final questions = <ParsedExamQuestion>[];
     final warnings = <String>[];
-    for (final sheet in workbook.tables.values) {
-      final rows = [
-        for (final row in sheet.rows)
-          [for (final cell in row) cell?.value?.toString() ?? ''],
-      ];
+    for (final (name, rows) in _excelSheets(bytes)) {
       if (rows.isEmpty) continue;
       final result = _parseRows(rows);
       questions.addAll(result.questions);
-      warnings.addAll(
-        result.warnings.map((warning) => '${sheet.sheetName}：$warning'),
-      );
+      warnings.addAll(result.warnings.map((warning) => '$name：$warning'));
     }
     if (questions.isEmpty && warnings.isEmpty) warnings.add('Excel 中没有可导入的题目。');
     return ExamParseResult(questions: questions, warnings: warnings);

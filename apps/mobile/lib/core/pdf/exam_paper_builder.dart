@@ -6,6 +6,19 @@ import 'package:intl/intl.dart';
 import '../database/app_database.dart';
 import '../models/study_labels.dart';
 
+typedef _PaperQuestion = ({
+  String stem,
+  List<String> badges,
+  String questionType,
+  List<String> options,
+  String answer,
+  String analysis,
+  String? figurePath,
+  String? originalPath,
+  String? note,
+  String? noteLabel,
+});
+
 enum ExamPaperLayout { formatted, originalImages }
 
 class ExamPaperOptions {
@@ -31,6 +44,75 @@ class ExamPaperBuilder {
     required List<Mistake> mistakes,
     required ExamPaperOptions options,
     Map<String, Uint8List> mediaBytes = const {},
+    List<KnowledgeTag> knowledgeCards = const [],
+    DateTime? generatedAt,
+  }) => _render(
+    questions: [
+      for (final item in mistakes)
+        (
+          stem: item.stem,
+          badges: [
+            item.subject,
+            StudyLabels.questionTypeLabel(item.questionType),
+            '难度 ${item.difficulty}',
+          ],
+          questionType: item.questionType,
+          options: StudyLabels.decodeStringList(item.optionsJson),
+          answer: item.answer,
+          analysis: item.analysis,
+          figurePath: item.figureImagePath,
+          originalPath: item.originalImagePath,
+          note: item.errorNote,
+          noteLabel: StudyLabels.errorReasonLabel(item.errorReasonType),
+        ),
+    ],
+    options: options,
+    mediaBytes: mediaBytes,
+    knowledgeCards: knowledgeCards,
+    generatedAt: generatedAt,
+  );
+
+  String buildDeckPaperHtml({
+    required List<DeckQuestion> questions,
+    required ExamPaperOptions options,
+    Map<String, Uint8List> mediaBytes = const {},
+    DateTime? generatedAt,
+  }) => _render(
+    questions: [
+      for (final item in questions)
+        (
+          stem: item.stem,
+          badges: [
+            if (item.sectionTitle.trim().isNotEmpty)
+              item.sectionTitle
+            else if (item.questionType == 'short_answer')
+              '简答题'
+            else
+              StudyLabels.questionTypeLabel(item.questionType),
+          ],
+          questionType: item.questionType,
+          options: StudyLabels.decodeStringList(item.optionsJson),
+          answer: switch (item.questionType == 'judge' ? item.answer : '') {
+            'true' => '正确',
+            'false' => '错误',
+            _ => item.answer,
+          },
+          analysis: item.analysis,
+          figurePath: item.figureImagePath,
+          originalPath: null,
+          note: null,
+          noteLabel: null,
+        ),
+    ],
+    options: options,
+    mediaBytes: mediaBytes,
+    generatedAt: generatedAt,
+  );
+
+  String _render({
+    required List<_PaperQuestion> questions,
+    required ExamPaperOptions options,
+    required Map<String, Uint8List> mediaBytes,
     List<KnowledgeTag> knowledgeCards = const [],
     DateTime? generatedAt,
   }) {
@@ -93,12 +175,14 @@ class ExamPaperBuilder {
     buffer.writeln('<h1>${_escape(options.title)}</h1>');
     final subParts = <String>[
       if (options.subtitle.trim().isNotEmpty) options.subtitle.trim(),
-      '共 ${mistakes.length} 题',
+      '共 ${questions.length} 题',
       if (knowledgeCards.isNotEmpty) '${knowledgeCards.length} 条重点卡片',
       '生成时间：$dateText',
       '姓名：________  得分：________',
     ];
-    buffer.writeln('<div class="meta">${_escape(subParts.join('  |  '))}</div>');
+    buffer.writeln(
+      '<div class="meta">${_escape(subParts.join('  |  '))}</div>',
+    );
 
     if (knowledgeCards.isNotEmpty) {
       buffer.writeln('<div class="section-title">考前核心重点速览</div>');
@@ -116,36 +200,35 @@ class ExamPaperBuilder {
       }
     }
 
-    if (mistakes.isNotEmpty) {
+    if (questions.isNotEmpty) {
       buffer.writeln('<div class="section-title">练习题卷</div>');
-      for (var i = 0; i < mistakes.length; i++) {
-        final m = mistakes[i];
+      for (var i = 0; i < questions.length; i++) {
+        final m = questions[i];
         buffer.writeln('<div class="question">');
-        buffer.writeln(
-          '<div class="q-head"><span>第 ${i + 1} 题</span>'
-          '<span class="badge">${_escape(m.subject)}</span>'
-          '<span class="badge">${_escape(StudyLabels.questionTypeLabel(m.questionType))}</span>'
-          '<span class="badge">难度 ${m.difficulty}</span></div>',
-        );
+        buffer.write('<div class="q-head"><span>第 ${i + 1} 题</span>');
+        for (final badge in m.badges) {
+          buffer.write('<span class="badge">${_escape(badge)}</span>');
+        }
+        buffer.writeln('</div>');
 
-        final origBytes = m.originalImagePath != null
-            ? mediaBytes[m.originalImagePath!]
+        final origBytes = m.originalPath != null
+            ? mediaBytes[m.originalPath!]
             : null;
-        final figBytes = m.figureImagePath != null
-            ? mediaBytes[m.figureImagePath!]
+        final figBytes = m.figurePath != null
+            ? mediaBytes[m.figurePath!]
             : null;
 
         if (options.layout == ExamPaperLayout.originalImages &&
             origBytes != null) {
-          buffer.writeln(_imgTag(origBytes, m.originalImagePath!));
+          buffer.writeln(_imgTag(origBytes, m.originalPath!));
         } else {
           buffer.writeln('<div>${_formatBody(m.stem)}</div>');
           if (figBytes != null) {
-            buffer.writeln(_imgTag(figBytes, m.figureImagePath!));
+            buffer.writeln(_imgTag(figBytes, m.figurePath!));
           } else if (origBytes != null) {
-            buffer.writeln(_imgTag(origBytes, m.originalImagePath!));
+            buffer.writeln(_imgTag(origBytes, m.originalPath!));
           }
-          final opts = StudyLabels.decodeStringList(m.optionsJson);
+          final opts = m.options;
           if (opts.isNotEmpty) {
             buffer.writeln('<ul class="options">');
             for (var j = 0; j < opts.length; j++) {
@@ -163,11 +246,11 @@ class ExamPaperBuilder {
       }
     }
 
-    if (options.includeAnswers && mistakes.isNotEmpty) {
+    if (options.includeAnswers && questions.isNotEmpty) {
       buffer.writeln('<div class="answer-page">');
       buffer.writeln('<div class="section-title">参考答案与解析</div>');
-      for (var i = 0; i < mistakes.length; i++) {
-        final m = mistakes[i];
+      for (var i = 0; i < questions.length; i++) {
+        final m = questions[i];
         buffer.writeln('<div class="ans-card">');
         buffer.writeln(
           '<div><strong>第 ${i + 1} 题参考答案：</strong>${_formatBody(m.answer.isEmpty ? "（未填写）" : m.answer)}</div>',
@@ -177,9 +260,9 @@ class ExamPaperBuilder {
             '<div style="margin-top:6px;"><strong>解析：</strong>${_formatBody(m.analysis)}</div>',
           );
         }
-        if (options.includeNotes && m.errorNote.trim().isNotEmpty) {
+        if (options.includeNotes && (m.note?.trim().isNotEmpty ?? false)) {
           buffer.writeln(
-            '<div class="note"><strong>我的错因提醒（${_escape(StudyLabels.errorReasonLabel(m.errorReasonType))}）：</strong>${_formatBody(m.errorNote)}</div>',
+            '<div class="note"><strong>我的错因提醒（${_escape(m.noteLabel ?? '')}）：</strong>${_formatBody(m.note!)}</div>',
           );
         }
         buffer.writeln('</div>');
