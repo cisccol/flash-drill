@@ -15,6 +15,7 @@ import '../../core/database/app_database.dart';
 import '../../core/models/study_labels.dart';
 import '../../core/network/gateway_client.dart';
 import '../../core/network/gateway_dtos.dart';
+import '../../core/network/local_demo_gateway.dart';
 import '../../core/widgets/safe_math_markdown.dart';
 
 class CaptureMistakePage extends ConsumerStatefulWidget {
@@ -268,9 +269,13 @@ class _CaptureMistakePageState extends ConsumerState<CaptureMistakePage> {
         _selectedTagNames
           ..clear()
           ..addAll(response.knowledgeTags.map((t) => t.name));
-        _aiNote = response.confidenceNote.isNotEmpty
-            ? response.confidenceNote
-            : '已完成 AI 识别，请核对题干、公式与答案后保存。';
+        if (kIsWeb && client is LocalDemoGatewayClient) {
+          _aiNote = '当前为离线演示模式，已填入示例题目。连接 AI 网关后可识别原题图。';
+        } else {
+          _aiNote = response.confidenceNote.isNotEmpty
+              ? response.confidenceNote
+              : '已完成 AI 识别，请核对题干、公式与答案后保存。';
+        }
         if (response.hasFigure) {
           _aiNote = '$_aiNote（检测到配图，建议保留原图或单独截取配图区域）';
         }
@@ -478,9 +483,15 @@ class _CaptureMistakePageState extends ConsumerState<CaptureMistakePage> {
                               ),
                             OutlinedButton.icon(
                               onPressed: () => _pickImage(isFigure: false),
-                              icon: const Icon(Icons.add_photo_alternate_outlined),
+                              icon: const Icon(
+                                Icons.add_photo_alternate_outlined,
+                              ),
                               label: Text(
-                                _originalBytes == null ? '相册选原题图' : '更换原题图',
+                                kIsWeb
+                                    ? '拍照 / 选原题图'
+                                    : (_originalBytes == null
+                                          ? '相册选原题图'
+                                          : '更换原题图'),
                               ),
                             ),
                             OutlinedButton.icon(

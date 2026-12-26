@@ -69,14 +69,16 @@ final sampleDataSeederProvider = Provider<SampleDataSeeder>(
   ),
 );
 
-/// Resolves a configured gateway client; when no live gateway URL has been
-/// configured yet, uses the local mock gateway on Web preview or the built-in
-/// offline demo client on Android/iOS so every trial flow works out of the box.
+/// The only hosts that use the developer's loopback mock by default.
+bool isLocalPreviewHost(String host) =>
+    host == 'localhost' || host == '127.0.0.1';
+
+/// Prefers a configured gateway and keeps the demo available on remote devices.
 Future<GatewayClient?> resolveGatewayClient(WidgetRef ref) async {
   final store = ref.read(gatewaySettingsProvider);
   final saved = await store.client();
   if (saved != null) return saved;
-  if (kIsWeb) {
+  if (kIsWeb && isLocalPreviewHost(Uri.base.host)) {
     return GatewayClient(
       baseUri: Uri.parse('http://127.0.0.1:8000'),
       appToken: 'local-smart-mistake-demo',

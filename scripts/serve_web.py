@@ -32,10 +32,11 @@ class FlutterWebHandler(http.server.SimpleHTTPRequestHandler):
 def main() -> None:
     root = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else Path("apps/mobile/build/web").resolve()
     port = int(sys.argv[2]) if len(sys.argv) > 2 else 8088
+    host = sys.argv[3] if len(sys.argv) > 3 else "127.0.0.1"
     handler = functools.partial(FlutterWebHandler, directory=str(root))
     http.server.ThreadingHTTPServer.allow_reuse_address = True
-    server = http.server.ThreadingHTTPServer(("127.0.0.1", port), handler)
-    print(f"Serving {root} at http://127.0.0.1:{port}", flush=True)
+    server = http.server.ThreadingHTTPServer((host, port), handler)
+    print(f"Serving {root} at http://{host}:{server.server_port}", flush=True)
     server.serve_forever()
 
 

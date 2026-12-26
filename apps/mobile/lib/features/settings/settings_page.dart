@@ -1,4 +1,5 @@
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,6 +9,7 @@ import '../../app/app_providers.dart';
 import '../../app/layout.dart';
 import '../../core/network/gateway_client.dart';
 import '../../core/network/gateway_settings.dart';
+import '../../core/network/local_demo_gateway.dart';
 import '../../core/widgets/study_badges.dart';
 
 class SettingsPage extends ConsumerStatefulWidget {
@@ -61,6 +63,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         GatewaySettings(url: uri.toString(), token: _token.text.trim()),
       );
       if (mounted) setState(() => _feedback = '网关设置已保存。');
+    } on UnsupportedError {
+      if (mounted) setState(() => _feedback = '请通过 HTTPS 打开应用后保存网关设置。');
     } on Exception {
       if (mounted) setState(() => _feedback = '无法保存网关设置。');
     } finally {
@@ -87,6 +91,10 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       }
       if (client == null) {
         if (mounted) setState(() => _feedback = '请先填写合法的网关地址。');
+        return;
+      }
+      if (kIsWeb && client is LocalDemoGatewayClient) {
+        if (mounted) setState(() => _feedback = '内置离线演示模式可用。');
         return;
       }
       final health = await client.health();
@@ -181,6 +189,46 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       appBar: AppBar(title: const Text('设置与本地备份')),
       body: StudyList(
         children: [
+          if (kIsWeb) ...[
+            Card(
+              color: theme.colorScheme.secondaryContainer,
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '添加到苹果手机主屏幕',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        color: theme.colorScheme.onSecondaryContainer,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      '用 iPhone Safari 打开本页面 → 点底部分享按钮 → 选择「添加到主屏幕」，'
+                      '即可像原生 App 一样全屏离线使用（数据存在本机）。',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSecondaryContainer,
+                        height: 1.5,
+                      ),
+                    ),
+                    if (Uri.base.scheme == 'http' &&
+                        !isLocalPreviewHost(Uri.base.host)) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        '局域网 HTTP 地址可联网预览，离线启动需通过 HTTPS 首次加载。',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSecondaryContainer,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+          ],
           Card(
             child: Padding(
               padding: const EdgeInsets.all(18),
