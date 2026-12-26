@@ -88,9 +88,35 @@ final sampleDataSeederProvider = Provider<SampleDataSeeder>(
 final examPaperParserProvider = Provider<ExamPaperParser>(
   (_) => const ExamPaperParser(),
 );
+
+// Keep the database repository independent of device preferences.
+class _StudyDeckRepository extends DriftDeckRepository {
+  _StudyDeckRepository(super.db, this.clearPositions, {super.parser});
+
+  final Future<void> Function(String) clearPositions;
+
+  @override
+  Future<void> resetDeckProgress(
+    String deckId, {
+    bool clearWrongBook = false,
+  }) async {
+    await super.resetDeckProgress(deckId, clearWrongBook: clearWrongBook);
+    await clearPositions(deckId);
+  }
+
+  @override
+  Future<void> deleteDeck(String deckId) async {
+    await super.deleteDeck(deckId);
+    await clearPositions(deckId);
+  }
+}
+
 final deckRepositoryProvider = Provider<DeckRepository>(
-  (ref) => DriftDeckRepository(
+  (ref) => _StudyDeckRepository(
     ref.watch(databaseProvider),
+    (id) => ref
+        .read(studyPrefsProvider.notifier)
+        .updatePrefs((prefs) => prefs.withoutDeckTypePositions(id)),
     parser: ref.watch(examPaperParserProvider),
   ),
 );
@@ -103,6 +129,7 @@ final overallBrushStatsProvider = StreamProvider<OverallBrushStats>(
 final deckAiServiceProvider = Provider<DeckAiService>((ref) {
   final store = ref.watch(gatewaySettingsProvider);
   return DeckAiService(
+    loadExplainPrompt: () async => (await store.load()).customExplainPrompt,
     parser: ref.watch(examPaperParserProvider),
     resolveClient: () async {
       final settings = await store.load();

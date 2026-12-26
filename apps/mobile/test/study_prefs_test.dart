@@ -28,6 +28,50 @@ class _MemoryPrefs extends Fake implements SharedPreferencesAsync {
 
 void main() {
   test(
+    'type positions are immutable, isolated by deck and validated on load',
+    () async {
+      final preferences = _MemoryPrefs();
+      final store = StudyPrefsStore(preferences: preferences);
+      const key = 'study_prefs_v2';
+      preferences.values[key] = '{"activeDeckId":"d"}';
+      final legacy = await store.load();
+      expect(legacy.typePositions, isEmpty);
+      final prefs = legacy
+          .withTypePosition('d', 'choice', 8)
+          .withTypePosition('d', 'single_choice', 5)
+          .withTypePosition('d2', 'choice', 3)
+          .copyWith(fontScale: 1.2);
+      await store.save(prefs);
+      final restored = await store.load();
+      expect(restored.typePositions, {
+        'd:choice': 8,
+        'd:single_choice': 5,
+        'd2:choice': 3,
+      });
+      expect(() => restored.typePositions.clear(), throwsUnsupportedError);
+      expect(restored.typePositionFor('d', 'single_choice'), 5);
+      expect(
+        restored
+            .withTypePosition('d', 'choice', -1)
+            .typePositionFor('d', 'choice'),
+        0,
+      );
+      expect(restored.withoutDeckTypePositions('d').typePositions, {
+        'd2:choice': 3,
+      });
+      preferences.values[key] = jsonEncode({
+        'typePositions': {
+          'd:choice': 2,
+          'd:judge': -1,
+          'd:fill_blank': 1.2,
+          'd:short_answer': '3',
+        },
+      });
+      expect((await store.load()).typePositions, {'d:choice': 2});
+    },
+  );
+
+  test(
     'loads defaults and persists concurrent Riverpod preference updates',
     () async {
       final prefs = _MemoryPrefs();

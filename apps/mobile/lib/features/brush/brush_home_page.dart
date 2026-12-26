@@ -115,7 +115,8 @@ class _BrushHomePageState extends ConsumerState<BrushHomePage> {
   @override
   Widget build(BuildContext context) {
     final decks = ref.watch(decksWithStatsProvider);
-    final selectedId = ref.watch(studyPrefsProvider).value?.activeDeckId;
+    final prefs = ref.watch(studyPrefsProvider).value;
+    final selectedId = prefs?.activeDeckId;
     final today =
         ref.watch(overallBrushStatsProvider).value?.todayAnswered ?? 0;
     return Scaffold(
@@ -310,6 +311,12 @@ class _BrushHomePageState extends ConsumerState<BrushHomePage> {
                                     BrushMode.sequential.location(
                                       deckId: id,
                                       questionType: filter.code,
+                                      startIndex:
+                                          prefs?.typePositionFor(
+                                            id,
+                                            filter.code,
+                                          ) ??
+                                          0,
                                     ),
                                   ),
                                 ),

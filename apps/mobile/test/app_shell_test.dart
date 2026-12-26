@@ -26,9 +26,14 @@ void main() {
       expect(find.text('网关地址'), findsOneWidget);
       expect(find.text('https://gateway.example'), findsOneWidget);
 
-      final fields = find.byType(TextField);
-      await tester.enterText(fields.first, 'https://new-gateway.example');
-      await tester.enterText(fields.last, 'access-code');
+      await tester.enterText(
+        find.widgetWithText(TextField, '网关地址'),
+        'https://new-gateway.example',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextField, '访问口令'),
+        'access-code',
+      );
       await tester.ensureVisible(find.text('保存设置'));
       await app.text('保存设置');
       expect(app.settings.value.url, 'https://new-gateway.example');

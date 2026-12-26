@@ -102,6 +102,72 @@ void main() {
   });
 
   brushWidgetTest(
+    'type chips resume independently of full deck and reset with it',
+    (app, tester) async {
+      await app.launch();
+      final deck = (await app.repo.listDecksWithStats()).single.deck;
+      await app.repo.updateLastPosition(deck.id, 5);
+      await tester.pumpAndSettle();
+      Future<void> back() => app.tap(find.byType(BackButton));
+      await app.text('单选题 10');
+      await app.text('下一题');
+      await app.text('下一题');
+      expect(find.text('单选题 · 3 / 10'), findsOneWidget);
+      await back();
+      await app.text('选择题 12');
+      expect(find.text('选择题 · 1 / 12'), findsOneWidget);
+      await app.text('下一题');
+      await back();
+      await app.text('继续刷题');
+      expect(find.text('6 / 16'), findsOneWidget);
+      await back();
+      await app.text('单选题 10');
+      expect(find.text('单选题 · 3 / 10'), findsOneWidget);
+      await back();
+      await app.text('选择题 12');
+      expect(find.text('选择题 · 2 / 12'), findsOneWidget);
+      await back();
+      await app.tap(app.tab('题库'));
+      await app.tap(find.byTooltip('题库操作'));
+      await app.text('重置进度');
+      await app.text('重置');
+      expect((await app.prefs.load()).typePositions, isEmpty);
+      await app.tap(app.tab('刷题'));
+      await app.text('单选题 10');
+      expect(find.text('单选题 · 1 / 10'), findsOneWidget);
+    },
+  );
+
+  brushWidgetTest(
+    'mastering the final typed question clamps detail resume and deletion clears it',
+    (app, tester) async {
+      await app.launch();
+      final deck = (await app.repo.listDecksWithStats()).single.deck;
+      await app.text('判断题 4');
+      await app.tap(answerSheet());
+      await app.tap(answerCell(4));
+      await app.text('标熟');
+      expect(find.text('判断题 · 3 / 3'), findsOneWidget);
+      expect((await app.prefs.load()).typePositionFor(deck.id, 'judge'), 2);
+      await app.tap(find.byType(BackButton));
+      await app.tap(app.tab('题库'));
+      await app.text(deck.title);
+      final judge = find.widgetWithText(ChoiceChip, '判断题');
+      await tester.ensureVisible(judge);
+      await tester.pumpAndSettle();
+      await app.tap(judge);
+      await app.text('刷判断题 (3)');
+      expect(find.text('判断题 · 3 / 3'), findsOneWidget);
+      await app.tap(find.byType(BackButton));
+      await app.tap(find.byType(BackButton));
+      await app.tap(find.byTooltip('题库操作'));
+      await app.text('删除题库');
+      await app.text('删除');
+      expect((await app.prefs.load()).typePositions, isEmpty);
+    },
+  );
+
+  brushWidgetTest(
     'one-tap judge practice records a wrong answer and preserves deck resume',
     (app, tester) async {
       await app.launch();

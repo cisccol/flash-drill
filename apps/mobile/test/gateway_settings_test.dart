@@ -91,6 +91,64 @@ void main() {
   });
 
   test(
+    'all modes store trimmed explanation prompts outside secure storage',
+    () async {
+      expect((await store.load()).customExplainPrompt, isEmpty);
+      for (final mode in AiConnectionMode.values) {
+        await store.save(
+          GatewaySettings(mode: mode, customExplainPrompt: '  ${mode.name}  '),
+        );
+        expect((await store.load()).customExplainPrompt, mode.name);
+        expect(prefs.values['ai_explain_prompt'], mode.name);
+        expect(await secure.read(key: 'ai_explain_prompt'), isNull);
+      }
+    },
+  );
+
+  testWidgets(
+    '390 × 844 saves and resets prompts without activating draft credentials',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      final key = const Uuid().v4();
+      await store.save(_aliyun(key));
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [gatewaySettingsProvider.overrideWithValue(store)],
+          child: const MaterialApp(home: SettingsPage()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final field = find.widgetWithText(TextField, '自定义解析提示词（可选）');
+      Future<void> tap(String text) async {
+        final target = find.text(text);
+        await tester.ensureVisible(target);
+        await tester.pumpAndSettle();
+        await tester.tap(target);
+        await tester.pumpAndSettle();
+      }
+
+      await tester.enterText(field, '  用两句话  ');
+      await tap('保存并启用');
+      expect((await store.load()).customExplainPrompt, '用两句话');
+      await tap('离线演示');
+      await tester.enterText(field, '只说关键步骤');
+      await tap('仅保存提示词');
+      expect((await store.load()).customExplainPrompt, '只说关键步骤');
+      await tap('恢复默认');
+      expect(tester.widget<TextField>(field).controller!.text, isEmpty);
+      await tap('仅保存提示词');
+      final saved = await store.load();
+      expect(saved.customExplainPrompt, isEmpty);
+      expect(saved.mode, AiConnectionMode.directApi);
+      expect(saved.directApiKey, key);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  test(
     'all three modes persist and credentials are isolated from preferences',
     () async {
       final directKey = const Uuid().v4();

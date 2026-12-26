@@ -20,6 +20,7 @@ class SettingsPage extends ConsumerStatefulWidget {
 }
 
 class _SettingsPageState extends ConsumerState<SettingsPage> {
+  final _prompt = TextEditingController();
   final _url = TextEditingController();
   final _token = TextEditingController();
   final _apiKey = TextEditingController();
@@ -59,6 +60,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       if (!mounted) return;
       _saved = saved;
       _mode = saved.mode;
+      _prompt.text = saved.customExplainPrompt;
       _url.text = saved.url;
       _token.text = saved.token;
       _setDirectFields(saved);
@@ -97,6 +99,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
 
   GatewaySettings get _draft => GatewaySettings(
     mode: _mode,
+    customExplainPrompt: _prompt.text.trim(),
     hasExplicitMode: true,
     url: _url.text.trim(),
     token: _token.text.trim(),
@@ -150,6 +153,23 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       if (mounted) setState(() => _feedback = '请通过 HTTPS 打开应用后保存接入设置。');
     } on Object {
       if (mounted) setState(() => _feedback = '无法保存 AI 接入设置。');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _savePrompt() async {
+    setState(() {
+      _busy = true;
+      _feedback = null;
+    });
+    try {
+      await ref.read(gatewaySettingsProvider).saveExplainPrompt(_prompt.text);
+      if (mounted) {
+        _feedback = _prompt.text.trim().isEmpty ? '已恢复默认解析提示词。' : '解析提示词已保存。';
+      }
+    } catch (_) {
+      if (mounted) _feedback = '无法保存解析提示词。';
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -258,6 +278,34 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               AiConnectionMode.directApi => _directFields(caption),
               AiConnectionMode.gateway => _gatewayFields(),
             },
+            const Divider(height: 28),
+            TextField(
+              controller: _prompt,
+              enabled: !_editingLocked,
+              minLines: 2,
+              maxLines: 4,
+              decoration: const InputDecoration(
+                labelText: '自定义解析提示词（可选）',
+                floatingLabelBehavior: FloatingLabelBehavior.always,
+                hintText: '留空使用内置极简解析（120 字内直击考点与关键步骤）；例如：用两句大白话讲清为什么选这个答案',
+                hintMaxLines: 4,
+              ),
+            ),
+            Wrap(
+              spacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                TextButton(
+                  onPressed: _editingLocked ? null : _prompt.clear,
+                  child: const Text('恢复默认'),
+                ),
+                TextButton(
+                  onPressed: _editingLocked ? null : _savePrompt,
+                  child: const Text('仅保存提示词'),
+                ),
+              ],
+            ),
+            Text('留空即用内置极简模板', style: caption),
             if (_feedback case final message?)
               Padding(
                 padding: const EdgeInsets.only(top: 12),
@@ -525,6 +573,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
 
   @override
   void dispose() {
+    _prompt.dispose();
     _url.dispose();
     _token.dispose();
     _apiKey.dispose();

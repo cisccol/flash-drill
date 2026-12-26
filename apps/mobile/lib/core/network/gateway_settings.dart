@@ -29,6 +29,7 @@ class GatewaySettings {
     this.directTextModel = '',
     this.directVisionModel = '',
     this.directApiKey = '',
+    this.customExplainPrompt = '',
   });
 
   final AiConnectionMode mode;
@@ -40,6 +41,7 @@ class GatewaySettings {
   final String directTextModel;
   final String directVisionModel;
   final String directApiKey;
+  final String customExplainPrompt;
 
   Uri? get gatewayUri => _httpUri(url);
   Uri? get directUri => _httpUri(directBaseUrl);
@@ -59,6 +61,7 @@ class GatewaySettings {
 abstract interface class GatewaySettingsStore {
   Future<GatewaySettings> load({String? directProviderId});
   Future<void> save(GatewaySettings settings);
+  Future<void> saveExplainPrompt(String prompt);
   Future<GatewayClient?> client({GatewaySettings? settings});
 }
 
@@ -69,6 +72,7 @@ class PluginGatewaySettingsStore implements GatewaySettingsStore {
   }) : _preferences = preferences ?? SharedPreferencesAsync(),
        _secure = secureStorage ?? const FlutterSecureStorage();
 
+  static const _promptKey = 'ai_explain_prompt';
   static const _modeKey = 'ai_connection_mode';
   static const _providerKey = 'direct_provider_id';
   static const _gatewayUrlKey = 'gateway_url';
@@ -93,6 +97,7 @@ class PluginGatewaySettingsStore implements GatewaySettingsStore {
 
     return GatewaySettings(
       mode: mode,
+      customExplainPrompt: await _preferences.getString(_promptKey) ?? '',
       hasExplicitMode: savedMode != null,
       url: url,
       token: await _readCredential(_gatewayTokenKey),
@@ -158,8 +163,13 @@ class PluginGatewaySettingsStore implements GatewaySettingsStore {
         );
         await _preferences.setString(_gatewayUrlKey, settings.url.trim());
     }
+    await saveExplainPrompt(settings.customExplainPrompt);
     await _preferences.setString(_modeKey, settings.mode.name);
   }
+
+  @override
+  Future<void> saveExplainPrompt(String prompt) =>
+      _preferences.setString(_promptKey, prompt.trim());
 
   Future<String> _loadDevice() async {
     final existing = await _preferences.getString('gateway_device_id');

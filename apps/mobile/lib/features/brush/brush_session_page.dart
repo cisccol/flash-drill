@@ -223,13 +223,20 @@ class _BrushSessionPageState extends ConsumerState<BrushSessionPage> {
 
   Future<void> _savePosition(int index) async {
     final deckId = widget.deckId;
-    if (widget.mode != BrushMode.sequential ||
-        deckId == null ||
-        widget.questionType != null) {
-      return;
-    }
+    if (widget.mode != BrushMode.sequential || deckId == null) return;
+    final type = widget.questionType;
     try {
-      await ref.read(deckRepositoryProvider).updateLastPosition(deckId, index);
+      if (type == null) {
+        await ref
+            .read(deckRepositoryProvider)
+            .updateLastPosition(deckId, index);
+      } else {
+        await ref
+            .read(studyPrefsProvider.notifier)
+            .updatePrefs(
+              (prefs) => prefs.withTypePosition(deckId, type, index),
+            );
+      }
     } catch (_) {
       if (mounted) brushMessage(context, '保存刷题位置失败。');
     }

@@ -6,11 +6,27 @@ enum ReadingSkin { apple, paper, midnight, mint }
 
 class StudyPrefs {
   const StudyPrefs({
-    this.activeDeckId,
-    this.autoAdvanceOnCorrect = true,
-    this.slayThreshold = 1,
-    this.readingSkin = ReadingSkin.apple,
-    this.fontScale = 1.0,
+    String? activeDeckId,
+    bool autoAdvanceOnCorrect = true,
+    int slayThreshold = 1,
+    ReadingSkin readingSkin = ReadingSkin.apple,
+    double fontScale = 1.0,
+  }) : this._(
+         activeDeckId: activeDeckId,
+         autoAdvanceOnCorrect: autoAdvanceOnCorrect,
+         slayThreshold: slayThreshold,
+         readingSkin: readingSkin,
+         fontScale: fontScale,
+         typePositions: const {},
+       );
+
+  const StudyPrefs._({
+    required this.typePositions,
+    required this.activeDeckId,
+    required this.autoAdvanceOnCorrect,
+    required this.slayThreshold,
+    required this.readingSkin,
+    required this.fontScale,
   }) : assert(slayThreshold == 1 || slayThreshold == 2),
        assert(fontScale > 0 && fontScale < double.infinity);
 
@@ -19,6 +35,30 @@ class StudyPrefs {
   final int slayThreshold;
   final ReadingSkin readingSkin;
   final double fontScale;
+  final Map<String, int> typePositions;
+
+  int typePositionFor(String deckId, String questionType) =>
+      typePositions['$deckId:$questionType'] ?? 0;
+
+  StudyPrefs withTypePosition(
+    String deckId,
+    String questionType,
+    int position,
+  ) {
+    final positions = Map.of(typePositions);
+    final key = '$deckId:$questionType';
+    if (position <= 0) {
+      positions.remove(key);
+    } else {
+      positions[key] = position;
+    }
+    return copyWith(typePositions: positions);
+  }
+
+  StudyPrefs withoutDeckTypePositions(String deckId) => copyWith(
+    typePositions: Map.of(typePositions)
+      ..removeWhere((key, _) => key.startsWith('$deckId:')),
+  );
 
   StudyPrefs copyWith({
     String? activeDeckId,
@@ -27,7 +67,11 @@ class StudyPrefs {
     int? slayThreshold,
     ReadingSkin? readingSkin,
     double? fontScale,
-  }) => StudyPrefs(
+    Map<String, int>? typePositions,
+  }) => StudyPrefs._(
+    typePositions: typePositions == null
+        ? this.typePositions
+        : Map.unmodifiable(typePositions),
     activeDeckId: clearActiveDeckId ? null : activeDeckId ?? this.activeDeckId,
     autoAdvanceOnCorrect: autoAdvanceOnCorrect ?? this.autoAdvanceOnCorrect,
     slayThreshold: slayThreshold ?? this.slayThreshold,
@@ -54,7 +98,14 @@ class StudyPrefsStore {
       final deckId = data['activeDeckId'];
       final advance = data['autoAdvanceOnCorrect'];
       final scale = data['fontScale'];
-      return StudyPrefs(
+      final positions = data['typePositions'];
+      return StudyPrefs._(
+        typePositions: Map.unmodifiable({
+          if (positions is Map<String, dynamic>)
+            for (final entry in positions.entries)
+              if (entry.value case final int value when value >= 0)
+                entry.key: value,
+        }),
         activeDeckId: deckId is String && deckId.isNotEmpty ? deckId : null,
         autoAdvanceOnCorrect: advance is bool ? advance : true,
         slayThreshold: data['slayThreshold'] == 2 ? 2 : 1,
@@ -85,6 +136,7 @@ class StudyPrefsStore {
         _prefsKey,
         jsonEncode({
           'activeDeckId': prefs.activeDeckId,
+          'typePositions': prefs.typePositions,
           'autoAdvanceOnCorrect': prefs.autoAdvanceOnCorrect,
           'slayThreshold': prefs.slayThreshold == 2 ? 2 : 1,
           'readingSkin': prefs.readingSkin.name,

@@ -75,6 +75,7 @@ class _DeckDetailPageState extends ConsumerState<DeckDetailPage> {
   @override
   Widget build(BuildContext context) {
     final deckId = widget.deckId;
+    final prefs = ref.watch(studyPrefsProvider).value;
     final decks = ref.watch(decksWithStatsProvider);
     final deck = decks.value
         ?.where((item) => item.deck.id == deckId)
@@ -166,7 +167,13 @@ class _DeckDetailPageState extends ConsumerState<DeckDetailPage> {
                                     BrushMode.sequential.location(
                                       deckId: deckId,
                                       questionType: selectedFilter?.code,
-                                      startIndex: 0,
+                                      startIndex: selectedFilter == null
+                                          ? 0
+                                          : prefs?.typePositionFor(
+                                                  deckId,
+                                                  selectedFilter.code,
+                                                ) ??
+                                                0,
                                     ),
                                   ),
                             child: Text(

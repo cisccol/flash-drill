@@ -42,6 +42,22 @@ class MemoryGatewaySettings implements GatewaySettingsStore {
   Future<void> save(GatewaySettings settings) async => value = settings;
 
   @override
+  Future<void> saveExplainPrompt(String prompt) async {
+    value = GatewaySettings(
+      mode: value.mode,
+      hasExplicitMode: value.hasExplicitMode,
+      url: value.url,
+      token: value.token,
+      providerId: value.providerId,
+      directBaseUrl: value.directBaseUrl,
+      directTextModel: value.directTextModel,
+      directVisionModel: value.directVisionModel,
+      directApiKey: value.directApiKey,
+      customExplainPrompt: prompt.trim(),
+    );
+  }
+
+  @override
   Future<GatewayClient?> client({GatewaySettings? settings}) async {
     clientRequests++;
     return null;
@@ -66,7 +82,6 @@ class BrushAppFixture {
       ProviderScope(
         overrides: [
           databaseProvider.overrideWithValue(db),
-          deckRepositoryProvider.overrideWithValue(repo),
           gatewaySettingsProvider.overrideWithValue(settings),
           studyPrefsStoreProvider.overrideWithValue(prefs),
           sampleDeckSeederProvider.overrideWithValue(
