@@ -553,7 +553,26 @@ class _BrushSessionPageState extends ConsumerState<BrushSessionPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('答题卡', style: Theme.of(sheet).textTheme.titleLarge),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            '答题卡',
+                            style: Theme.of(sheet).textTheme.titleLarge,
+                          ),
+                        ),
+                        if (_examInProgress)
+                          FilledButton.tonal(
+                            onPressed: _submitting
+                                ? null
+                                : () {
+                                    sheet.pop();
+                                    _submitExam();
+                                  },
+                            child: const Text('交卷'),
+                          ),
+                      ],
+                    ),
                     const SizedBox(height: 4),
                     Text(
                       _examInProgress
@@ -775,6 +794,9 @@ class _BrushSessionPageState extends ConsumerState<BrushSessionPage> {
               ),
               Expanded(
                 child: TextButton(
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                  ),
                   onPressed: _submitting ? null : _openAnswerSheet,
                   child: Text(
                     '答题卡  ${_index + 1}/${_order.length}',
@@ -791,16 +813,16 @@ class _BrushSessionPageState extends ConsumerState<BrushSessionPage> {
   }
 
   Widget _nextButton() {
+    if (!_lastPage) {
+      return FilledButton.tonal(
+        onPressed: _submitting ? null : () => _goToPage(_index + 1),
+        child: const Text('下一题'),
+      );
+    }
     if (_examInProgress) {
       return FilledButton(
         onPressed: _submitting ? null : _submitExam,
         child: Text(_submitting ? '交卷中…' : '交卷'),
-      );
-    }
-    if (!_lastPage) {
-      return FilledButton.tonal(
-        onPressed: () => _goToPage(_index + 1),
-        child: const Text('下一题'),
       );
     }
     if (_view == _SessionView.review) {

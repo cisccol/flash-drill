@@ -115,9 +115,12 @@ void main() {
       await app.text('继续考试');
       await app.tap(option('B'));
       expect(find.text('答案与解析'), findsNothing);
-      await app.tap(answerSheet());
-      expect(find.text('已答 1 · 未答 1'), findsOneWidget);
-      await app.tap(answerCell(2));
+      expect(find.text('1 / 2'), findsOneWidget);
+      expect(find.text('交卷'), findsNothing);
+      await app.text('下一题');
+      expect(find.text('2 / 2'), findsOneWidget);
+      expect(find.text('交卷'), findsOneWidget);
+      expect(find.text('下一题'), findsNothing);
       await app.tap(option('A'));
       expect(
         (await app.repo.listDeckQuestions(deck.id))
@@ -142,6 +145,31 @@ void main() {
       expect(app.tab('刷题'), findsOneWidget);
     },
   );
+
+  brushWidgetTest('answer sheet can submit an exam from the first question', (
+    app,
+    tester,
+  ) async {
+    await app.repo.createDeckWithQuestions(
+      title: '提前交卷题库',
+      questions: const [
+        ParsedExamQuestion(stem: '第一道选择题', options: ['一', '二'], answer: 'A'),
+        ParsedExamQuestion(stem: '第二道选择题', options: ['一', '二'], answer: 'A'),
+      ],
+    );
+    await app.launch();
+    await app.text('模拟考试');
+    await app.text('开始考试');
+    await app.tap(option('A'));
+    expect(find.text('1 / 2'), findsOneWidget);
+    expect(find.text('交卷'), findsNothing);
+
+    await app.tap(answerSheet());
+    expect(find.text('已答 1 · 未答 1'), findsOneWidget);
+    await app.text('交卷');
+    expect(find.text('答题卡'), findsNothing);
+    expect(find.text('答对 1 / 2 题'), findsOneWidget);
+  });
 
   brushWidgetTest(
     'previews parsed Chinese text, separates answers, and practices all imported items',
