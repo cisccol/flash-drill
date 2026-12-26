@@ -49,7 +49,8 @@ enum OutlineSourceType {
 }
 
 final class HealthResponse {
-  const HealthResponse();
+  const HealthResponse({this.provider});
+  final String? provider;
   String get status => 'ok';
   factory HealthResponse.fromJson(Object? value) {
     final json = _object(value, const {'status'});

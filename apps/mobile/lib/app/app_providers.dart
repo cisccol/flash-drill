@@ -81,19 +81,29 @@ final sampleDataSeederProvider = Provider<SampleDataSeeder>(
 bool isLocalPreviewHost(String host) =>
     host == 'localhost' || host == '127.0.0.1';
 
-/// Prefers a configured gateway and keeps the demo available on remote devices.
 Future<GatewayClient?> resolveGatewayClient(WidgetRef ref) async {
   final store = ref.read(gatewaySettingsProvider);
-  final saved = await store.client();
-  if (saved != null) return saved;
-  if (kIsWeb && isLocalPreviewHost(Uri.base.host)) {
-    return GatewayClient(
-      baseUri: Uri.parse('http://127.0.0.1:8000'),
-      appToken: 'local-smart-mistake-demo',
-      deviceId: 'web-preview-device',
-    );
+  final settings = await store.load();
+  switch (settings.mode) {
+    case AiConnectionMode.directApi:
+      if (!settings.hasDirectCredentials) throw missingDirectSettings;
+      return await store.client(settings: settings) ??
+          (throw missingDirectSettings);
+    case AiConnectionMode.gateway:
+      return await store.client(settings: settings) ??
+          (throw missingGatewaySettings);
+    case AiConnectionMode.demo:
+      if (!settings.hasExplicitMode &&
+          kIsWeb &&
+          isLocalPreviewHost(Uri.base.host)) {
+        return GatewayClient(
+          baseUri: Uri.parse('http://127.0.0.1:8000'),
+          appToken: 'local-smart-mistake-demo',
+          deviceId: 'web-preview-device',
+        );
+      }
+      return LocalDemoGatewayClient();
   }
-  return LocalDemoGatewayClient();
 }
 
 final savedMistakesProvider = StreamProvider<List<Mistake>>(

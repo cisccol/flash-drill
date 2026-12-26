@@ -7,9 +7,9 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/app_providers.dart';
 import '../../app/layout.dart';
+import '../../core/network/ai_provider_presets.dart';
 import '../../core/network/gateway_client.dart';
 import '../../core/network/gateway_settings.dart';
-import '../../core/network/local_demo_gateway.dart';
 import '../../core/widgets/study_badges.dart';
 
 class SettingsPage extends ConsumerStatefulWidget {
@@ -22,6 +22,14 @@ class SettingsPage extends ConsumerStatefulWidget {
 class _SettingsPageState extends ConsumerState<SettingsPage> {
   final _url = TextEditingController();
   final _token = TextEditingController();
+  final _apiKey = TextEditingController();
+  final _baseUrl = TextEditingController();
+  final _textModel = TextEditingController();
+  final _visionModel = TextEditingController();
+  GatewaySettings _saved = const GatewaySettings();
+  AiConnectionMode _mode = AiConnectionMode.demo;
+  String _providerId = kAiProviderPresets.first.id;
+  bool _showApiKey = false;
   bool _busy = true;
   bool _testingGateway = false;
   bool _backingUp = false;
@@ -34,23 +42,91 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     _load();
   }
 
+  bool get _editingLocked => _busy || _testingGateway;
+
+  String get _activeConnection => switch (_saved.mode) {
+    AiConnectionMode.demo =>
+      !_saved.hasExplicitMode && kIsWeb && isLocalPreviewHost(Uri.base.host)
+          ? '本地演示网关'
+          : '离线演示',
+    AiConnectionMode.directApi => AiProviderPreset.byId(_saved.providerId).name,
+    AiConnectionMode.gateway => '自建网关',
+  };
+
   Future<void> _load() async {
     try {
       final saved = await ref.read(gatewaySettingsProvider).load();
       if (!mounted) return;
+      _saved = saved;
+      _mode = saved.mode;
       _url.text = saved.url;
       _token.text = saved.token;
-    } on Exception {
-      if (mounted) _feedback = '无法读取已保存的网关设置。';
+      _setDirectFields(saved);
+    } on Object {
+      if (mounted) _feedback = '无法读取已保存的 AI 接入设置。';
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
+  void _setDirectFields(GatewaySettings settings) {
+    _providerId = settings.providerId;
+    _apiKey.text = settings.directApiKey;
+    _baseUrl.text = settings.directBaseUrl;
+    _visionModel.text = settings.directVisionModel;
+    _textModel.text = settings.directTextModel;
+    _showApiKey = false;
+  }
+
+  Future<void> _selectProvider(String? id) async {
+    if (id == null || id == _providerId) return;
+    final store = ref.read(gatewaySettingsProvider);
+    setState(() {
+      _busy = true;
+      _feedback = null;
+    });
+    try {
+      final provider = await store.load(directProviderId: id);
+      if (mounted) _setDirectFields(provider);
+    } on Object {
+      if (mounted) _feedback = '无法读取该平台已保存的设置。';
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  GatewaySettings get _draft => GatewaySettings(
+    mode: _mode,
+    hasExplicitMode: true,
+    url: _url.text.trim(),
+    token: _token.text.trim(),
+    providerId: _providerId,
+    directBaseUrl: _baseUrl.text.trim(),
+    directTextModel: _textModel.text.trim(),
+    directVisionModel: _visionModel.text.trim(),
+    directApiKey: _apiKey.text.trim(),
+  );
+
+  String? _validationMessage(GatewaySettings settings) {
+    switch (settings.mode) {
+      case AiConnectionMode.demo:
+        return null;
+      case AiConnectionMode.gateway:
+        return settings.gatewayUri == null ? '请输入完整的 HTTP 或 HTTPS 网关地址。' : null;
+      case AiConnectionMode.directApi:
+        if (settings.directApiKey.isEmpty) return '请先填写 API Key。';
+        if (settings.directUri == null) {
+          return '请在高级模型设置中填写有效的 HTTP 或 HTTPS 接口地址。';
+        }
+        if (!settings.hasDirectCredentials) return '请在高级模型设置中至少填写一个模型名。';
+        return null;
+    }
+  }
+
   Future<void> _save() async {
-    final uri = Uri.tryParse(_url.text.trim());
-    if (uri == null || !GatewayClient.isGatewayUri(uri)) {
-      setState(() => _feedback = '请输入完整的 HTTP 或 HTTPS 地址。');
+    final settings = _draft;
+    if (_validationMessage(settings) case final message?) {
+      setState(() => _feedback = message);
       return;
     }
     final store = ref.read(gatewaySettingsProvider);
@@ -59,56 +135,328 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       _feedback = null;
     });
     try {
-      await store.save(
-        GatewaySettings(url: uri.toString(), token: _token.text.trim()),
-      );
-      if (mounted) setState(() => _feedback = '网关设置已保存。');
+      await store.save(settings);
+      if (mounted) {
+        setState(() {
+          _saved = settings;
+          _feedback = switch (settings.mode) {
+            AiConnectionMode.demo => '已启用离线演示。',
+            AiConnectionMode.directApi => '已保存并启用当前大模型。',
+            AiConnectionMode.gateway => '网关设置已保存。',
+          };
+        });
+      }
     } on UnsupportedError {
-      if (mounted) setState(() => _feedback = '请通过 HTTPS 打开应用后保存网关设置。');
-    } on Exception {
-      if (mounted) setState(() => _feedback = '无法保存网关设置。');
+      if (mounted) setState(() => _feedback = '请通过 HTTPS 打开应用后保存接入设置。');
+    } on Object {
+      if (mounted) setState(() => _feedback = '无法保存 AI 接入设置。');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
   Future<void> _testConnection() async {
+    final settings = _draft;
+    if (_validationMessage(settings) case final message?) {
+      setState(() => _feedback = message);
+      return;
+    }
+    final store = ref.read(gatewaySettingsProvider);
     setState(() {
       _testingGateway = true;
       _feedback = null;
     });
     try {
-      final uri = Uri.tryParse(_url.text.trim());
-      GatewayClient? client;
-      if (uri != null && GatewayClient.isGatewayUri(uri)) {
-        client = GatewayClient(
-          baseUri: uri,
-          appToken: _token.text.trim(),
-          deviceId: 'settings-health-check',
-        );
-      } else {
-        client = await resolveGatewayClient(ref);
-      }
-      if (client == null) {
-        if (mounted) setState(() => _feedback = '请先填写合法的网关地址。');
-        return;
-      }
-      if (kIsWeb && client is LocalDemoGatewayClient) {
-        if (mounted) setState(() => _feedback = '内置离线演示模式可用。');
-        return;
-      }
+      final client =
+          await store.client(settings: settings) ??
+          (throw settings.mode == AiConnectionMode.directApi
+              ? missingDirectSettings
+              : missingGatewaySettings);
       final health = await client.health();
       if (mounted) {
-        setState(() => _feedback = '连接成功！网关状态：${health.status}（可正常使用 AI 功能）');
+        setState(
+          () => _feedback = health.provider != null
+              ? '连接成功！${health.provider}'
+              : '连接成功！网关状态：${health.status}',
+        );
       }
     } on GatewayException catch (e) {
       if (mounted) setState(() => _feedback = '连接失败：${e.message}');
-    } on Object catch (e) {
-      if (mounted) setState(() => _feedback = '连接失败：$e');
+    } on Object {
+      if (mounted) setState(() => _feedback = '连接失败，请检查网络和接入设置。');
     } finally {
       if (mounted) setState(() => _testingGateway = false);
     }
   }
+
+  Widget _connectionCard(ThemeData theme) {
+    final caption = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'AI 模型接入',
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 12),
+            SegmentedButton<AiConnectionMode>(
+              showSelectedIcon: false,
+              style: SegmentedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+              ),
+              segments: const [
+                ButtonSegment(
+                  value: AiConnectionMode.demo,
+                  label: Text('离线演示'),
+                ),
+                ButtonSegment(
+                  value: AiConnectionMode.directApi,
+                  label: Text('直连大模型'),
+                ),
+                ButtonSegment(
+                  value: AiConnectionMode.gateway,
+                  label: Text('自建网关'),
+                ),
+              ],
+              selected: {_mode},
+              onSelectionChanged: _editingLocked
+                  ? null
+                  : (selection) {
+                      setState(() {
+                        _mode = selection.single;
+                        _showApiKey = false;
+                        _feedback = null;
+                      });
+                    },
+            ),
+            const SizedBox(height: 8),
+            Text('当前接入：$_activeConnection', style: caption),
+            const SizedBox(height: 14),
+            switch (_mode) {
+              AiConnectionMode.demo => Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('使用内置示例体验 AI 功能，无需联网或填写密钥。', style: caption),
+                  if (_saved.mode != AiConnectionMode.demo ||
+                      !_saved.hasExplicitMode)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 10),
+                      child: FilledButton(
+                        onPressed: _editingLocked ? null : _save,
+                        child: const Text('启用离线演示'),
+                      ),
+                    ),
+                ],
+              ),
+              AiConnectionMode.directApi => _directFields(caption),
+              AiConnectionMode.gateway => _gatewayFields(),
+            },
+            if (_feedback case final message?)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Text(
+                  message,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.secondary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _directFields(TextStyle? caption) {
+    final preset = AiProviderPreset.byId(_providerId);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        DropdownButtonFormField<String>(
+          key: ValueKey('provider:$_providerId'),
+          initialValue: _providerId,
+          isExpanded: true,
+          decoration: const InputDecoration(labelText: '模型平台'),
+          items: [
+            for (final provider in kAiProviderPresets)
+              DropdownMenuItem(
+                value: provider.id,
+                child: Text(provider.name, overflow: TextOverflow.ellipsis),
+              ),
+          ],
+          onChanged: _editingLocked ? null : _selectProvider,
+        ),
+        const SizedBox(height: 6),
+        Text(preset.note, style: caption),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _apiKey,
+          enabled: !_editingLocked,
+          obscureText: !_showApiKey,
+          autocorrect: false,
+          enableSuggestions: false,
+          enableIMEPersonalizedLearning: false,
+          onChanged: (_) => setState(() {}),
+          decoration: InputDecoration(
+            labelText: 'API Key',
+            hintText: preset.apiKeyHint,
+            suffixIcon: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (_apiKey.text.isNotEmpty)
+                  IconButton(
+                    tooltip: '清空 API Key',
+                    onPressed: _editingLocked
+                        ? null
+                        : () => setState(_apiKey.clear),
+                    icon: const Icon(Icons.clear),
+                  ),
+                IconButton(
+                  tooltip: _showApiKey ? '隐藏 API Key' : '显示 API Key',
+                  onPressed: _editingLocked
+                      ? null
+                      : () => setState(() => _showApiKey = !_showApiKey),
+                  icon: Icon(
+                    _showApiKey
+                        ? Icons.visibility_off_outlined
+                        : Icons.visibility_outlined,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 6),
+        ExpansionTile(
+          key: ValueKey('advanced:$_providerId'),
+          initiallyExpanded: preset.isCustom,
+          tilePadding: EdgeInsets.zero,
+          expandedCrossAxisAlignment: CrossAxisAlignment.start,
+          title: const Text('高级模型设置（接口地址 / 模型名）'),
+          children: [
+            _directField(
+              _baseUrl,
+              '接口地址（Base URL）',
+              keyboardType: TextInputType.url,
+            ),
+            _directField(_visionModel, '识图模型（拍照录题 / 图片大纲）'),
+            _directField(_textModel, '文本模型（同类出题 / 期末自测）'),
+            TextButton(
+              onPressed: _editingLocked
+                  ? null
+                  : () {
+                      _baseUrl.text = preset.baseUrl;
+                      _visionModel.text = preset.defaultVisionModel;
+                      _textModel.text = preset.defaultTextModel;
+                    },
+              child: const Text('恢复默认模型'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: [
+            FilledButton(
+              onPressed: _editingLocked ? null : _save,
+              child: const Text('保存并启用'),
+            ),
+            _testButton('测试 API Key 连接'),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'API Key 仅加密保存在本机，不会上传到其他服务器，也不会写入 ZIP 备份包。'
+          '发起 AI 请求时，密钥和相关学习内容会发送到你选择的接口。',
+          style: caption,
+        ),
+      ],
+    );
+  }
+
+  Widget _directField(
+    TextEditingController controller,
+    String label, {
+    TextInputType? keyboardType,
+  }) => Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: TextField(
+      controller: controller,
+      enabled: !_editingLocked,
+      keyboardType: keyboardType,
+      autocorrect: false,
+      enableSuggestions: false,
+      decoration: InputDecoration(labelText: label),
+    ),
+  );
+
+  Widget _gatewayFields() => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      TextField(
+        controller: _url,
+        enabled: !_editingLocked,
+        keyboardType: TextInputType.url,
+        autocorrect: false,
+        decoration: const InputDecoration(
+          labelText: '网关地址',
+          hintText: 'http://127.0.0.1:8000 或你的 HTTPS 域名',
+        ),
+      ),
+      const SizedBox(height: 12),
+      TextField(
+        controller: _token,
+        enabled: !_editingLocked,
+        obscureText: true,
+        enableSuggestions: false,
+        autocorrect: false,
+        enableIMEPersonalizedLearning: false,
+        decoration: const InputDecoration(labelText: '访问口令'),
+      ),
+      const SizedBox(height: 14),
+      Wrap(
+        spacing: 10,
+        runSpacing: 10,
+        children: [
+          FilledButton(
+            onPressed: _editingLocked ? null : _save,
+            child: const Text('保存设置'),
+          ),
+          _testButton('测试连接'),
+          TextButton(
+            onPressed: _editingLocked
+                ? null
+                : () {
+                    _url.text = 'http://127.0.0.1:8000';
+                    _token.text = 'local-smart-mistake-demo';
+                  },
+            child: const Text('填入本地演示网关'),
+          ),
+        ],
+      ),
+    ],
+  );
+
+  Widget _testButton(String label) => FilledButton.tonalIcon(
+    onPressed: _editingLocked ? null : _testConnection,
+    icon: _testingGateway
+        ? const SizedBox(
+            width: 16,
+            height: 16,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          )
+        : const Icon(Icons.wifi_tethering_rounded, size: 18),
+    label: Text(label),
+  );
 
   Future<void> _exportBackup() async {
     setState(() {
@@ -179,6 +527,10 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   void dispose() {
     _url.dispose();
     _token.dispose();
+    _apiKey.dispose();
+    _baseUrl.dispose();
+    _textModel.dispose();
+    _visionModel.dispose();
     super.dispose();
   }
 
@@ -229,98 +581,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             ),
             const SizedBox(height: 14),
           ],
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(18),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'AI 网关配置',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    '所有 AI 模型密钥均安全保存在网关服务器端，客户端不存放上游 API Key。未配置网关时，手机体验版默认使用内置离线演示模式；填入真实 AI 网关地址和口令后即刻无缝切换为真 AI。',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  TextField(
-                    controller: _url,
-                    enabled: !_busy,
-                    keyboardType: TextInputType.url,
-                    autocorrect: false,
-                    decoration: const InputDecoration(
-                      labelText: '网关地址',
-                      hintText: 'http://127.0.0.1:8000 或你的 HTTPS 域名',
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: _token,
-                    enabled: !_busy,
-                    obscureText: true,
-                    enableSuggestions: false,
-                    autocorrect: false,
-                    decoration: const InputDecoration(
-                      labelText: '访问口令',
-                      hintText: 'local-smart-mistake-demo',
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  Wrap(
-                    spacing: 10,
-                    runSpacing: 10,
-                    children: [
-                      FilledButton(
-                        onPressed: _busy ? null : _save,
-                        child: const Text('保存设置'),
-                      ),
-                      FilledButton.tonalIcon(
-                        onPressed: _busy || _testingGateway
-                            ? null
-                            : _testConnection,
-                        icon: _testingGateway
-                            ? const SizedBox(
-                                width: 16,
-                                height: 16,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : const Icon(Icons.wifi_tethering_rounded, size: 18),
-                        label: const Text('测试连接'),
-                      ),
-                      TextButton(
-                        onPressed: _busy
-                            ? null
-                            : () => setState(() {
-                                _url.text = 'http://127.0.0.1:8000';
-                                _token.text = 'local-smart-mistake-demo';
-                              }),
-                        child: const Text('填入本地演示网关'),
-                      ),
-                    ],
-                  ),
-                  if (_feedback case final message?)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 12),
-                      child: Text(
-                        message,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.secondary,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
+          _connectionCard(theme),
           const SizedBox(height: 14),
           Card(
             child: Padding(

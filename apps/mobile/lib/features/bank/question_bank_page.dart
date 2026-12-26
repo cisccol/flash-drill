@@ -12,6 +12,7 @@ import '../../core/database/app_database.dart';
 import '../../core/database/category_repository.dart';
 import '../../core/database/question_bank_repository.dart';
 import '../../core/models/study_labels.dart';
+import '../../core/network/gateway_client.dart';
 import '../../core/network/gateway_dtos.dart';
 import '../../core/review/recommendation_scorer.dart';
 import '../../core/widgets/safe_math_markdown.dart';
@@ -113,61 +114,71 @@ class _QuestionBankPageState extends ConsumerState<QuestionBankPage> {
     setState(() => _importing = true);
     try {
       final items = List<ParsedBankQuestion>.from(parsed.items);
+      String? classificationError;
       if (classifyMissingWithAi) {
-        final client = await resolveGatewayClient(ref);
-        if (client != null) {
+        try {
           final untaggedIdx = <int>[
             for (var i = 0; i < items.length; i++)
               if (items[i].knowledgeTags.isEmpty) i,
           ];
-          final existing = await ref
-              .read(knowledgeRepositoryProvider)
-              .listTags();
-          final hintTags = existing.map((t) => t.name).take(60).toList();
-          for (var offset = 0; offset < untaggedIdx.length; offset += 10) {
-            final slice = untaggedIdx.skip(offset).take(10).toList();
-            try {
-              final resp = await client.classifyBank(
-                ClassifyRequest(
-                  questions: [
-                    for (final idx in slice)
-                      BankClassificationItem(
-                        stem: items[idx].stem,
-                        stage: StudyStage.parse(items[idx].stage),
-                        subject: items[idx].subject,
-                        questionType: QuestionType.parse(
-                          items[idx].questionType,
+          final client = untaggedIdx.isEmpty
+              ? null
+              : await resolveGatewayClient(ref);
+          if (!mounted) return;
+          if (client != null) {
+            final existing = await ref
+                .read(knowledgeRepositoryProvider)
+                .listTags();
+            final hintTags = existing.map((t) => t.name).take(60).toList();
+            for (var offset = 0; offset < untaggedIdx.length; offset += 10) {
+              final slice = untaggedIdx.skip(offset).take(10).toList();
+              try {
+                final resp = await client.classifyBank(
+                  ClassifyRequest(
+                    questions: [
+                      for (final idx in slice)
+                        BankClassificationItem(
+                          stem: items[idx].stem,
+                          stage: StudyStage.parse(items[idx].stage),
+                          subject: items[idx].subject,
+                          questionType: QuestionType.parse(
+                            items[idx].questionType,
+                          ),
+                          difficulty: items[idx].difficulty,
+                          options: items[idx].options,
+                          answer: items[idx].answer,
+                          analysis: items[idx].analysis,
                         ),
-                        difficulty: items[idx].difficulty,
-                        options: items[idx].options,
-                        answer: items[idx].answer,
-                        analysis: items[idx].analysis,
-                      ),
-                  ],
-                  existingTags: hintTags,
-                ),
-              );
-              for (final c in resp.classifications) {
-                if (c.index >= 0 && c.index < slice.length) {
-                  final targetIdx = slice[c.index];
-                  final old = items[targetIdx];
-                  items[targetIdx] = ParsedBankQuestion(
-                    stage: c.stage.wire,
-                    subject: old.subject == 'other' ? c.subject : old.subject,
-                    questionType: c.questionType.wire,
-                    difficulty: c.difficulty,
-                    stem: old.stem,
-                    options: old.options,
-                    answer: old.answer,
-                    analysis: old.analysis,
-                    knowledgeTags: c.knowledgeTags,
-                  );
+                    ],
+                    existingTags: hintTags,
+                  ),
+                );
+                for (final c in resp.classifications) {
+                  if (c.index >= 0 && c.index < slice.length) {
+                    final targetIdx = slice[c.index];
+                    final old = items[targetIdx];
+                    items[targetIdx] = ParsedBankQuestion(
+                      stage: c.stage.wire,
+                      subject: old.subject == 'other' ? c.subject : old.subject,
+                      questionType: c.questionType.wire,
+                      difficulty: c.difficulty,
+                      stem: old.stem,
+                      options: old.options,
+                      answer: old.answer,
+                      analysis: old.analysis,
+                      knowledgeTags: c.knowledgeTags,
+                    );
+                  }
                 }
+              } on GatewayException catch (e) {
+                classificationError ??= e.message;
+              } on Object {
+                classificationError ??= '暂时无法完成分类，请重试。';
               }
-            } on Object {
-              // Keep parsed metadata if AI classification fails.
             }
           }
+        } on GatewayException catch (e) {
+          classificationError = e.message;
         }
       }
 
@@ -227,7 +238,13 @@ class _QuestionBankPageState extends ConsumerState<QuestionBankPage> {
       });
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('已成功导入 $importedCount 道题到自有题库！')),
+        SnackBar(
+          content: Text(
+            classificationError == null
+                ? '已成功导入 $importedCount 道题到自有题库！'
+                : '已导入 $importedCount 道题。AI 分类失败：$classificationError',
+          ),
+        ),
       );
     } catch (_) {
       if (mounted) {

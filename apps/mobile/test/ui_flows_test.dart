@@ -17,11 +17,11 @@ import 'package:smart_mistake_book/main.dart';
 class _MemorySettings implements GatewaySettingsStore {
   GatewaySettings value = const GatewaySettings();
   @override
-  Future<GatewaySettings> load() async => value;
+  Future<GatewaySettings> load({String? directProviderId}) async => value;
   @override
   Future<void> save(GatewaySettings settings) async => value = settings;
   @override
-  Future<GatewayClient?> client() async => null;
+  Future<GatewayClient?> client({GatewaySettings? settings}) async => null;
 }
 
 void main() {

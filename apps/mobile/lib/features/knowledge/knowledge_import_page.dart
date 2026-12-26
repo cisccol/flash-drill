@@ -142,20 +142,19 @@ class _KnowledgeImportPageState extends ConsumerState<KnowledgeImportPage> {
       return;
     }
 
-    final client = await resolveGatewayClient(ref);
-    if (client == null) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('未配置 AI 网关，请先到「设置」配置或点击「离线解析」。')),
-      );
-      return;
-    }
-
     setState(() {
       _extracting = true;
       _statusMessage = null;
     });
     try {
+      final client = await resolveGatewayClient(ref);
+      if (!mounted) return;
+      if (client == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('请在「设置」接入 AI 模型，或点击「离线解析」。')),
+        );
+        return;
+      }
       final existing = await ref.read(knowledgeRepositoryProvider).listTags();
       final response = await client.extractKnowledge(
         KnowledgeExtractRequest(

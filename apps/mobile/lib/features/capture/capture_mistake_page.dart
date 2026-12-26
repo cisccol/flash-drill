@@ -274,8 +274,8 @@ class _CaptureMistakePageState extends ConsumerState<CaptureMistakePage> {
           ..clear()
           ..addAll(response.knowledgeTags.map((t) => t.name));
         _originalTagIds.clear();
-        if (kIsWeb && client is LocalDemoGatewayClient) {
-          _aiNote = '当前为离线演示模式，已填入示例题目。连接 AI 网关后可识别原题图。';
+        if (client is LocalDemoGatewayClient) {
+          _aiNote = '当前为离线演示模式，已填入示例题目。在「设置」接入支持识图的大模型后可识别原题图。';
         } else {
           _aiNote = response.confidenceNote.isNotEmpty
               ? response.confidenceNote

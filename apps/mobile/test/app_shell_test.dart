@@ -10,16 +10,19 @@ import 'package:smart_mistake_book/features/analytics/analytics_page.dart';
 import 'package:smart_mistake_book/main.dart';
 
 class _Settings implements GatewaySettingsStore {
-  GatewaySettings value = const GatewaySettings(url: 'https://gateway.example');
+  GatewaySettings value = const GatewaySettings(
+    mode: AiConnectionMode.gateway,
+    url: 'https://gateway.example',
+  );
 
   @override
-  Future<GatewaySettings> load() async => value;
+  Future<GatewaySettings> load({String? directProviderId}) async => value;
 
   @override
   Future<void> save(GatewaySettings settings) async => value = settings;
 
   @override
-  Future<GatewayClient?> client() async => null;
+  Future<GatewayClient?> client({GatewaySettings? settings}) async => null;
 }
 
 void main() {

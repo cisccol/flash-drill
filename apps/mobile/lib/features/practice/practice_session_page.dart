@@ -200,16 +200,17 @@ class _PracticeSessionPageState extends ConsumerState<PracticeSessionPage> {
     );
 
     if (generateAiIfShort && ranked.needsAiTopUp) {
-      final client = await resolveGatewayClient(ref);
-      if (client == null) {
-        if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('请先在「设置」配置 AI 网关，或直接练习本地已有题目。')),
-        );
-        return;
-      }
+      if (!mounted) return;
       setState(() => _generating = true);
       try {
+        final client = await resolveGatewayClient(ref);
+        if (!mounted) return;
+        if (client == null) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('请先在「设置」接入 AI 模型，或直接练习本地已有题目。')),
+          );
+          return;
+        }
         final existingTags = await ref
             .read(knowledgeRepositoryProvider)
             .listTags();
@@ -287,6 +288,7 @@ class _PracticeSessionPageState extends ConsumerState<PracticeSessionPage> {
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(SnackBar(content: Text('AI 生成变式失败：${e.message}')));
+        if (ranked.candidates.isEmpty) return;
       } finally {
         if (mounted) setState(() => _generating = false);
       }
@@ -349,17 +351,19 @@ class _PracticeSessionPageState extends ConsumerState<PracticeSessionPage> {
     var localQuestions = await bankRepo.forTags(chosenTagIds);
 
     if (generateNewWithAi || localQuestions.isEmpty) {
-      final client = await resolveGatewayClient(ref);
-      if (client == null) {
-        if (localQuestions.isEmpty && mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('本地暂无对应自测题，请先在「设置」配置 AI 网关。')),
-          );
-          return;
-        }
-      } else {
-        setState(() => _generating = true);
-        try {
+      if (!mounted) return;
+      setState(() => _generating = true);
+      try {
+        final client = await resolveGatewayClient(ref);
+        if (!mounted) return;
+        if (client == null) {
+          if (localQuestions.isEmpty) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('本地暂无对应自测题，请先在「设置」接入 AI 模型。')),
+            );
+            return;
+          }
+        } else {
           final resp = await client.generateQuiz(
             KnowledgeQuizRequest(
               stage: StudyStage.parse(material.stage),
@@ -406,16 +410,15 @@ class _PracticeSessionPageState extends ConsumerState<PracticeSessionPage> {
             created.add(inserted);
           }
           localQuestions = created;
-        } on GatewayException catch (e) {
-          if (mounted) {
-            ScaffoldMessenger.of(
-              context,
-            ).showSnackBar(SnackBar(content: Text('AI 生成自测题失败：${e.message}')));
-          }
-          if (localQuestions.isEmpty) return;
-        } finally {
-          if (mounted) setState(() => _generating = false);
         }
+      } on GatewayException catch (e) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('AI 生成自测题失败：${e.message}')));
+        if (localQuestions.isEmpty) return;
+      } finally {
+        if (mounted) setState(() => _generating = false);
       }
     }
 
