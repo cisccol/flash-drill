@@ -23,6 +23,7 @@ class BrushSessionPage extends ConsumerStatefulWidget {
   const BrushSessionPage({
     required this.mode,
     this.deckId,
+    this.questionType,
     this.startIndex = 0,
     this.count,
     this.minutes = 0,
@@ -32,6 +33,7 @@ class BrushSessionPage extends ConsumerStatefulWidget {
 
   final BrushMode mode;
   final String? deckId;
+  final String? questionType;
   final int startIndex;
   final int? count;
   final int minutes;
@@ -97,14 +99,24 @@ class _BrushSessionPageState extends ConsumerState<BrushSessionPage> {
     try {
       final repo = ref.read(deckRepositoryProvider);
       final deckId = widget.deckId;
+      final questionType = widget.questionType;
       var questions = switch (widget.mode) {
-        BrushMode.wrongBook => await repo.listWrongBook(deckId: deckId),
-        BrushMode.favorites => await repo.listFavorites(deckId: deckId),
+        BrushMode.wrongBook => await repo.listWrongBook(
+          deckId: deckId,
+          questionType: questionType,
+        ),
+        BrushMode.favorites => await repo.listFavorites(
+          deckId: deckId,
+          questionType: questionType,
+        ),
         BrushMode.custom => _customQuestions(),
         _ =>
           deckId == null
               ? <DeckQuestion>[]
-              : await repo.listDeckQuestions(deckId),
+              : await repo.listDeckQuestions(
+                  deckId,
+                  questionType: questionType,
+                ),
       };
       if (widget.mode == BrushMode.random || widget.mode == BrushMode.exam) {
         questions = questions.toList()..shuffle();
@@ -205,7 +217,11 @@ class _BrushSessionPageState extends ConsumerState<BrushSessionPage> {
 
   Future<void> _savePosition(int index) async {
     final deckId = widget.deckId;
-    if (widget.mode != BrushMode.sequential || deckId == null) return;
+    if (widget.mode != BrushMode.sequential ||
+        deckId == null ||
+        widget.questionType != null) {
+      return;
+    }
     try {
       await ref.read(deckRepositoryProvider).updateLastPosition(deckId, index);
     } catch (_) {
@@ -640,6 +656,10 @@ class _BrushSessionPageState extends ConsumerState<BrushSessionPage> {
 
     final theme = Theme.of(context);
     final current = _currentQuestion;
+    final position = _view == _SessionView.review
+        ? '${current + 1} / ${_questions.length}'
+        : '${_index + 1} / ${_order.length}';
+    final questionType = widget.questionType;
     final colors = theme.colorScheme;
     final time = _examLimitSeconds == 0
         ? _elapsedSeconds
@@ -675,9 +695,9 @@ class _BrushSessionPageState extends ConsumerState<BrushSessionPage> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  _view == _SessionView.review
-                      ? '${current + 1} / ${_questions.length}'
-                      : '${_index + 1} / ${_order.length}',
+                  questionType == null
+                      ? position
+                      : '${brushTypeFilterLabel(questionType)} · $position',
                 ),
                 if (_examInProgress) ...[
                   const SizedBox(width: 8),

@@ -26,6 +26,7 @@ class DeckDetailPage extends ConsumerStatefulWidget {
 
 class _DeckDetailPageState extends ConsumerState<DeckDetailPage> {
   String _search = '';
+  String? _questionType;
 
   Future<void> _edit([DeckQuestion? existing]) async {
     final repo = ref.read(deckRepositoryProvider);
@@ -67,6 +68,12 @@ class _DeckDetailPageState extends ConsumerState<DeckDetailPage> {
         ?.where((item) => item.deck.id == deckId)
         .firstOrNull;
     final questions = ref.watch(_deckQuestionsProvider(deckId));
+    final filters = deck != null && deck.hasMultipleQuestionTypes
+        ? deckTypeFilters(deck.typeCounts)
+        : [];
+    final selectedFilter = filters
+        .where((filter) => filter.code == _questionType)
+        .firstOrNull;
     return Scaffold(
       appBar: AppBar(
         title: Text(
@@ -123,14 +130,42 @@ class _DeckDetailPageState extends ConsumerState<DeckDetailPage> {
                                 : () => context.push(
                                     BrushMode.sequential.location(
                                       deckId: deckId,
+                                      questionType: selectedFilter?.code,
                                       startIndex: 0,
                                     ),
                                   ),
-                            child: const Text('开始刷这套题'),
+                            child: Text(
+                              selectedFilter == null
+                                  ? '开始刷这套题'
+                                  : '刷${selectedFilter.label} (${selectedFilter.count})',
+                            ),
                           ),
                         ),
                       ],
                     ),
+                    if (filters.isNotEmpty)
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            ChoiceChip(
+                              label: const Text('全部'),
+                              selected: selectedFilter == null,
+                              onSelected: (_) =>
+                                  setState(() => _questionType = null),
+                            ),
+                            for (final filter in filters) ...[
+                              const SizedBox(width: 8),
+                              ChoiceChip(
+                                label: Text(filter.label),
+                                selected: selectedFilter?.code == filter.code,
+                                onSelected: (_) =>
+                                    setState(() => _questionType = filter.code),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
                     const SizedBox(height: 10),
                     Expanded(
                       child: questions.when(
@@ -141,8 +176,19 @@ class _DeckDetailPageState extends ConsumerState<DeckDetailPage> {
                           title: '暂时无法读取题目',
                         ),
                         data: (items) {
+                          final byType = switch (selectedFilter?.code) {
+                            null => items.indexed,
+                            'choice' => items.indexed.where(
+                              (entry) =>
+                                  entry.$2.questionType == 'single_choice' ||
+                                  entry.$2.questionType == 'multi_choice',
+                            ),
+                            final type => items.indexed.where(
+                              (entry) => entry.$2.questionType == type,
+                            ),
+                          };
                           final filtered = [
-                            for (final (index, item) in items.indexed)
+                            for (final (index, item) in byType)
                               if (_search.isEmpty ||
                                   item.stem.toLowerCase().contains(_search) ||
                                   item.answer.toLowerCase().contains(_search) ||

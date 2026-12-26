@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:smart_mistake_book/core/import/exam_paper_parser.dart';
 import 'package:smart_mistake_book/core/network/ai_provider_presets.dart';
 import 'package:smart_mistake_book/features/brush/brush_models.dart';
+import 'package:smart_mistake_book/features/brush/brush_session_page.dart';
 import 'package:smart_mistake_book/features/brush/scratchpad_overlay.dart';
 import 'package:smart_mistake_book/features/settings/settings_page.dart';
 
@@ -15,6 +16,19 @@ int pageCount(WidgetTester tester) => tester
     .widget<PageView>(find.byType(PageView))
     .childrenDelegate
     .estimatedChildCount!;
+
+const _writtenQuestions = [
+  ParsedExamQuestion(
+    questionType: 'fill_blank',
+    stem: '水的化学式是____',
+    answer: 'H₂O',
+  ),
+  ParsedExamQuestion(
+    questionType: 'fill_blank',
+    stem: '空气中最多的气体是____',
+    answer: '氮气',
+  ),
+];
 
 void main() {
   brushWidgetTest(
@@ -32,12 +46,181 @@ void main() {
       for (final mode in ['顺序刷题', '随机刷题', '模拟考试']) {
         expect(find.text(mode), findsOneWidget);
       }
+      expect(find.text('按题型刷'), findsOneWidget);
+      for (final label in ['选择题 12', '单选题 10', '多选题 2', '判断题 4']) {
+        expect(find.widgetWithText(ActionChip, label), findsOneWidget);
+      }
+      expect(find.textContaining('填空题'), findsNothing);
+      expect(find.textContaining('简答题'), findsNothing);
       expect(find.textContaining('背题模式'), findsNothing);
       expect(find.textContaining('难度等级'), findsNothing);
       await app.text('开始刷题');
       expect(find.byType(PageView), findsOneWidget);
       expect(find.textContaining('背题模式'), findsNothing);
       expect(find.textContaining('难度等级'), findsNothing);
+    },
+  );
+
+  brushWidgetTest('shows only present types and hides filters for one type', (
+    app,
+    tester,
+  ) async {
+    await app.repo.createDeckWithQuestions(
+      title: '填空与简答',
+      questions: const [
+        ..._writtenQuestions,
+        ParsedExamQuestion(
+          questionType: 'short_answer',
+          stem: '解释水循环',
+          answer: '蒸发、凝结和降水',
+        ),
+      ],
+    );
+    await app.repo.createDeckWithQuestions(
+      title: '只含填空',
+      questions: _writtenQuestions,
+    );
+    await app.launch();
+    expect(find.text('按题型刷'), findsOneWidget);
+    expect(
+      tester
+          .widgetList<ActionChip>(find.byType(ActionChip))
+          .map((chip) => (chip.label as Text).data),
+      ['填空题 2', '简答题 1'],
+    );
+
+    await app.tap(find.widgetWithText(OutlinedButton, '填空与简答'));
+    await app.text('只含填空');
+    expect(find.text('按题型刷'), findsNothing);
+    expect(find.byType(ActionChip), findsNothing);
+    await app.text('模拟考试');
+    expect(find.text('全部题型'), findsNothing);
+    expect(find.text('全部 2 题'), findsOneWidget);
+  });
+
+  brushWidgetTest(
+    'one-tap judge practice records a wrong answer and preserves deck resume',
+    (app, tester) async {
+      await app.launch();
+      final id = (await app.repo.listDecksWithStats()).single.deck.id;
+      final judges = await app.repo.listDeckQuestions(
+        id,
+        questionType: 'judge',
+      );
+      await app.repo.updateLastPosition(id, 7);
+      await tester.pumpAndSettle();
+      await app.text('判断题 4');
+
+      expect(find.byType(BrushSessionPage), findsOneWidget);
+      expect(find.text('判断题 · 1 / 4'), findsOneWidget);
+      expect(pageCount(tester), judges.length);
+      expect(option('A'), findsNothing);
+      expect((await app.repo.getDeck(id))!.lastPosition, 7);
+      await app.tap(option(judges.first.answer == 'true' ? 'false' : 'true'));
+      expect(find.text('已自动加入错题本'), findsOneWidget);
+      expect(
+        (await app.repo.listWrongBook(deckId: id)).single.id,
+        judges.first.id,
+      );
+
+      await app.text('下一题');
+      expect(find.text('判断题 · 2 / 4'), findsOneWidget);
+      await app.tap(answerSheet());
+      await app.tap(answerCell(4));
+      expect(find.text('判断题 · 4 / 4'), findsOneWidget);
+      expect(find.text('完成本轮'), findsOneWidget);
+      await app.tap(find.byType(BackButton));
+      expect((await app.repo.getDeck(id))!.lastPosition, 7);
+      await app.text('继续刷题');
+      expect(find.text('8 / 16'), findsOneWidget);
+      expect(pageCount(tester), 16);
+    },
+  );
+
+  brushWidgetTest(
+    'deck detail combines search and type filters and launches practice',
+    (app, tester) async {
+      await app.repo.createDeckWithQuestions(
+        title: '综合复习',
+        questions: const [
+          ParsedExamQuestion(stem: '选出行星', options: ['地球', '太阳'], answer: 'A'),
+          ..._writtenQuestions,
+        ],
+      );
+      await app.launch();
+      await app.tap(app.tab('题库'));
+      await app.text('综合复习');
+      expect(find.text('1. 选出行星'), findsOneWidget);
+      expect(find.widgetWithText(ChoiceChip, '选择题'), findsNothing);
+      await app.tap(find.widgetWithText(ChoiceChip, '填空题'));
+      expect(find.text('1. 选出行星'), findsNothing);
+      expect(find.text('2. 水的化学式是____'), findsOneWidget);
+      expect(find.text('3. 空气中最多的气体是____'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), '空气');
+      await tester.pumpAndSettle();
+      expect(find.text('2. 水的化学式是____'), findsNothing);
+      expect(find.text('3. 空气中最多的气体是____'), findsOneWidget);
+      await app.text('刷填空题 (2)');
+      expect(find.text('填空题 · 1 / 2'), findsOneWidget);
+      expect(pageCount(tester), 2);
+      expect(find.byType(TextFormField), findsOneWidget);
+    },
+  );
+
+  brushWidgetTest(
+    'type selection updates exam sizes and limits exam questions',
+    (app, tester) async {
+      final deck = await app.repo.createDeckWithQuestions(
+        title: '分题型模拟',
+        questions: [
+          for (var i = 0; i < 55; i++)
+            ParsedExamQuestion(
+              stem: '选择练习 $i',
+              options: ['甲', '乙'],
+              answer: 'A',
+            ),
+          const ParsedExamQuestion(
+            questionType: 'judge',
+            stem: '地球绕太阳公转',
+            answer: 'true',
+          ),
+          const ParsedExamQuestion(
+            questionType: 'judge',
+            stem: '太阳绕地球公转',
+            answer: 'false',
+          ),
+        ],
+      );
+      await app.launch();
+      await app.text('模拟考试');
+      final allTypes = find.widgetWithText(ChoiceChip, '全部题型');
+      expect(tester.widget<ChoiceChip>(allTypes).selected, isTrue);
+      for (final size in ['20 题', '50 题', '全部 57 题']) {
+        expect(find.widgetWithText(ChoiceChip, size), findsOneWidget);
+      }
+      final judgeType = find.widgetWithText(ChoiceChip, '判断题');
+      await app.tap(judgeType);
+      expect(tester.widget<ChoiceChip>(judgeType).selected, isTrue);
+      expect(find.text('20 题'), findsNothing);
+      expect(find.text('50 题'), findsNothing);
+      expect(find.text('全部 57 题'), findsNothing);
+      final allJudges = find.widgetWithText(ChoiceChip, '全部 2 题');
+      expect(tester.widget<ChoiceChip>(allJudges).selected, isTrue);
+
+      await app.text('开始考试');
+      expect(find.text('判断题 · 1 / 2'), findsOneWidget);
+      expect(pageCount(tester), 2);
+      await app.tap(option('true'));
+      await app.text('下一题');
+      expect(find.text('判断题 · 2 / 2'), findsOneWidget);
+      await app.tap(option('true'));
+      await app.text('交卷');
+      expect(find.text('答对 1 / 2 题'), findsOneWidget);
+      final exam = await app.db.select(app.db.deckExamRecords).getSingle();
+      expect(exam.deckId, deck.id);
+      expect(exam.totalCount, 2);
+      expect((await app.repo.listWrongBook()).single.questionType, 'judge');
     },
   );
 

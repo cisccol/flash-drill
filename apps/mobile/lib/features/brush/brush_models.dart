@@ -18,6 +18,7 @@ enum BrushMode {
 
   String location({
     String? deckId,
+    String? questionType,
     int? startIndex,
     int? count,
     int? minutes,
@@ -26,6 +27,7 @@ enum BrushMode {
     queryParameters: {
       'mode': name,
       'deckId': ?deckId,
+      'type': ?questionType,
       if (startIndex != null) 'startIndex': '$startIndex',
       if (count != null) 'count': '$count',
       if (minutes != null) 'minutes': '$minutes',
@@ -56,6 +58,27 @@ String brushTypeLabel(String type) =>
         .firstOrNull
         ?.label ??
     '简答题';
+
+String brushTypeFilterLabel(String type) =>
+    type == 'choice' ? '选择题' : brushTypeLabel(type);
+
+List<({String code, String label, int count})> deckTypeFilters(
+  Map<String, int> typeCounts,
+) {
+  final single = typeCounts['single_choice'] ?? 0;
+  final multi = typeCounts['multi_choice'] ?? 0;
+  return [
+    if (single > 0 && multi > 0)
+      (
+        code: 'choice',
+        label: brushTypeFilterLabel('choice'),
+        count: single + multi,
+      ),
+    for (final type in brushQuestionTypes)
+      if (typeCounts[type.code] case final count? when count > 0)
+        (code: type.code, label: type.label, count: count),
+  ];
+}
 
 ParsedExamQuestion parsedDeckQuestion(DeckQuestion question) =>
     ParsedExamQuestion(

@@ -46,6 +46,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           return BrushSessionPage(
             mode: BrushMode.fromQuery(query['mode']),
             deckId: query['deckId'],
+            questionType: query['type'],
             startIndex: int.tryParse(query['startIndex'] ?? '') ?? 0,
             count: int.tryParse(query['count'] ?? ''),
             minutes: int.tryParse(query['minutes'] ?? '') ?? 0,

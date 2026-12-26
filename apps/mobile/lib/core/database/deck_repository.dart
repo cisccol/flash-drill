@@ -15,6 +15,7 @@ class DeckWithStats {
     required this.correctCount,
     required this.wrongBookCount,
     required this.favoriteCount,
+    this.typeCounts = const {},
   });
 
   final QuestionDeck deck;
@@ -25,6 +26,10 @@ class DeckWithStats {
   final int correctCount;
   final int wrongBookCount;
   final int favoriteCount;
+  final Map<String, int> typeCounts;
+
+  bool get hasMultipleQuestionTypes =>
+      typeCounts.values.where((count) => count > 0).length >= 2;
 }
 
 class OverallBrushStats {
@@ -63,11 +68,20 @@ abstract interface class DeckRepository {
   Future<List<DeckWithStats>> listDecksWithStats();
   Future<QuestionDeck?> getDeck(String deckId);
   Stream<List<DeckQuestion>> watchDeckQuestions(String deckId);
-  Future<List<DeckQuestion>> listDeckQuestions(String deckId);
+  Future<List<DeckQuestion>> listDeckQuestions(
+    String deckId, {
+    String? questionType,
+  });
   Stream<List<DeckQuestion>> watchWrongBook({String? deckId});
-  Future<List<DeckQuestion>> listWrongBook({String? deckId});
+  Future<List<DeckQuestion>> listWrongBook({
+    String? deckId,
+    String? questionType,
+  });
   Stream<List<DeckQuestion>> watchFavorites({String? deckId});
-  Future<List<DeckQuestion>> listFavorites({String? deckId});
+  Future<List<DeckQuestion>> listFavorites({
+    String? deckId,
+    String? questionType,
+  });
   Future<QuestionDeck> createDeckWithQuestions({
     required String title,
     String category = '默认题库',
@@ -127,7 +141,12 @@ class DriftDeckRepository implements DeckRepository {
       count(CASE WHEN q.attempt_count > 0 THEN 1 END) AS answered_count,
       count(CASE WHEN q.last_outcome = 'correct' THEN 1 END) AS correct_count,
       count(CASE WHEN q.in_wrong_book THEN 1 END) AS wrong_book_count,
-      count(CASE WHEN q.is_favorite THEN 1 END) AS favorite_count
+      count(CASE WHEN q.is_favorite THEN 1 END) AS favorite_count,
+      count(CASE WHEN q.question_type = 'single_choice' THEN 1 END) AS single_choice,
+      count(CASE WHEN q.question_type = 'multi_choice' THEN 1 END) AS multi_choice,
+      count(CASE WHEN q.question_type = 'judge' THEN 1 END) AS judge,
+      count(CASE WHEN q.question_type = 'fill_blank' THEN 1 END) AS fill_blank,
+      count(CASE WHEN q.question_type = 'short_answer' THEN 1 END) AS short_answer
     FROM question_decks d
     LEFT JOIN deck_questions q ON d.id = q.deck_id AND q.deleted_at IS NULL
     WHERE d.deleted_at IS NULL
@@ -144,6 +163,17 @@ class DriftDeckRepository implements DeckRepository {
           correctCount: row.read<int>('correct_count'),
           wrongBookCount: row.read<int>('wrong_book_count'),
           favoriteCount: row.read<int>('favorite_count'),
+          typeCounts: {
+            for (final type in [
+              'single_choice',
+              'multi_choice',
+              'judge',
+              'fill_blank',
+              'short_answer',
+            ])
+              if (row.read<int>(type) case final count when count > 0)
+                type: count,
+          },
         ),
       );
 
@@ -166,6 +196,7 @@ class DriftDeckRepository implements DeckRepository {
 
   SimpleSelectStatement<$DeckQuestionsTable, DeckQuestion> _questions({
     String? deckId,
+    String? questionType,
     bool wrong = false,
     bool favorite = false,
   }) {
@@ -176,6 +207,10 @@ class DriftDeckRepository implements DeckRepository {
           if (deckId != null) q.deckId.equals(deckId),
           if (wrong) q.inWrongBook.equals(true),
           if (favorite) q.isFavorite.equals(true),
+          if (questionType == 'choice')
+            q.questionType.isIn(['single_choice', 'multi_choice'])
+          else if (questionType != null && questionType.isNotEmpty)
+            q.questionType.equals(questionType),
         ]),
       )
       ..orderBy([
@@ -191,24 +226,35 @@ class DriftDeckRepository implements DeckRepository {
       _questions(deckId: deckId).watch();
 
   @override
-  Future<List<DeckQuestion>> listDeckQuestions(String deckId) =>
-      _questions(deckId: deckId).get();
+  Future<List<DeckQuestion>> listDeckQuestions(
+    String deckId, {
+    String? questionType,
+  }) => _questions(deckId: deckId, questionType: questionType).get();
 
   @override
   Stream<List<DeckQuestion>> watchWrongBook({String? deckId}) =>
       _questions(deckId: deckId, wrong: true).watch();
 
   @override
-  Future<List<DeckQuestion>> listWrongBook({String? deckId}) =>
-      _questions(deckId: deckId, wrong: true).get();
+  Future<List<DeckQuestion>> listWrongBook({
+    String? deckId,
+    String? questionType,
+  }) =>
+      _questions(deckId: deckId, questionType: questionType, wrong: true).get();
 
   @override
   Stream<List<DeckQuestion>> watchFavorites({String? deckId}) =>
       _questions(deckId: deckId, favorite: true).watch();
 
   @override
-  Future<List<DeckQuestion>> listFavorites({String? deckId}) =>
-      _questions(deckId: deckId, favorite: true).get();
+  Future<List<DeckQuestion>> listFavorites({
+    String? deckId,
+    String? questionType,
+  }) => _questions(
+    deckId: deckId,
+    questionType: questionType,
+    favorite: true,
+  ).get();
 
   @override
   Future<QuestionDeck> createDeckWithQuestions({

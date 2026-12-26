@@ -93,18 +93,19 @@ class _BrushHomePageState extends ConsumerState<BrushHomePage> {
   }
 
   Future<void> _openExam(DeckWithStats item) async {
-    final selection = await showModalBottomSheet<(int, int)>(
+    final selection = await showModalBottomSheet<(int, int, String?)>(
       context: context,
       showDragHandle: true,
       useSafeArea: true,
-      builder: (_) => _ExamOptions(total: item.totalCount),
+      builder: (_) => _ExamOptions(deck: item),
     );
     if (!mounted || selection == null) return;
-    final (count, minutes) = selection;
+    final (count, minutes, questionType) = selection;
     context.push(
       BrushMode.exam.location(
         deckId: item.deck.id,
         count: count,
+        questionType: questionType,
         minutes: minutes,
       ),
     );
@@ -243,6 +244,40 @@ class _BrushHomePageState extends ConsumerState<BrushHomePage> {
                       ),
                     ],
                   ),
+                  if (item.hasMultipleQuestionTypes) ...[
+                    const SizedBox(height: 16),
+                    BrushCard(
+                      padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '按题型刷',
+                            style: Theme.of(context).textTheme.titleSmall,
+                          ),
+                          Wrap(
+                            spacing: 8,
+                            children: [
+                              for (final filter in deckTypeFilters(
+                                item.typeCounts,
+                              ))
+                                ActionChip(
+                                  label: Text(
+                                    '${filter.label} ${filter.count}',
+                                  ),
+                                  onPressed: () => context.push(
+                                    BrushMode.sequential.location(
+                                      deckId: id,
+                                      questionType: filter.code,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 20),
                   Row(
                     children: [
@@ -454,16 +489,27 @@ class _ReviewTile extends StatelessWidget {
 }
 
 class _ExamOptions extends StatefulWidget {
-  const _ExamOptions({required this.total});
-  final int total;
+  const _ExamOptions({required this.deck});
+  final DeckWithStats deck;
 
   @override
   State<_ExamOptions> createState() => _ExamOptionsState();
 }
 
 class _ExamOptionsState extends State<_ExamOptions> {
-  late int _count = math.min(widget.total, 20);
+  String? _questionType;
+  late int _total = widget.deck.totalCount;
+  late int _count = math.min(_total, 20);
   int _minutes = 0;
+
+  void _selectType(String? type, int total) {
+    if (type == _questionType) return;
+    setState(() {
+      _questionType = type;
+      _total = total;
+      _count = math.min(total, 20);
+    });
+  }
 
   @override
   Widget build(BuildContext context) => SafeArea(
@@ -474,6 +520,26 @@ class _ExamOptionsState extends State<_ExamOptions> {
         children: [
           Text('模拟考试', style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 16),
+          if (widget.deck.hasMultipleQuestionTypes) ...[
+            const Text('题型'),
+            Wrap(
+              spacing: 8,
+              children: [
+                ChoiceChip(
+                  label: const Text('全部题型'),
+                  selected: _questionType == null,
+                  onSelected: (_) => _selectType(null, widget.deck.totalCount),
+                ),
+                for (final filter in deckTypeFilters(widget.deck.typeCounts))
+                  ChoiceChip(
+                    label: Text(filter.label),
+                    selected: _questionType == filter.code,
+                    onSelected: (_) => _selectType(filter.code, filter.count),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+          ],
           const Text('题量'),
           Wrap(
             spacing: 8,
@@ -481,10 +547,10 @@ class _ExamOptionsState extends State<_ExamOptions> {
               for (final size in [
                 20,
                 50,
-                widget.total,
-              ].where((size) => size <= widget.total).toSet())
+                _total,
+              ].where((size) => size <= _total).toSet())
                 ChoiceChip(
-                  label: Text(size == widget.total ? '全部 $size 题' : '$size 题'),
+                  label: Text(size == _total ? '全部 $size 题' : '$size 题'),
                   selected: _count == size,
                   onSelected: (_) => setState(() => _count = size),
                 ),
@@ -505,7 +571,7 @@ class _ExamOptionsState extends State<_ExamOptions> {
           ),
           const SizedBox(height: 16),
           FilledButton(
-            onPressed: () => context.pop((_count, _minutes)),
+            onPressed: () => context.pop((_count, _minutes, _questionType)),
             child: const Text('开始考试'),
           ),
         ],

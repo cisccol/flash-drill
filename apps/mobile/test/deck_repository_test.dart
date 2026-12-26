@@ -178,6 +178,119 @@ void main() {
     }
 
     test(
+      'counts active questions by type and filters them in deck order',
+      () async {
+        final deck = await repository.createDeckWithQuestions(
+          title: '混合题库',
+          questions: const [
+            _question,
+            ParsedExamQuestion(
+              stem: '多项符合条件',
+              options: ['甲', '乙'],
+              answer: 'A,B',
+            ),
+            ParsedExamQuestion(
+              questionType: 'judge',
+              stem: '判断题干',
+              answer: 'true',
+            ),
+            ParsedExamQuestion(
+              questionType: 'fill_blank',
+              stem: '填空题干',
+              answer: '水',
+            ),
+            ParsedExamQuestion(
+              questionType: 'short_answer',
+              stem: '简答题干',
+              answer: '说明',
+            ),
+            _question,
+            ParsedExamQuestion(
+              questionType: 'judge',
+              stem: '删除这题',
+              answer: 'false',
+            ),
+          ],
+        );
+        final beforeDeletion = await repository.listDeckQuestions(deck.id);
+        await repository.deleteQuestion(beforeDeletion.last.id);
+        final (singleTypeDeck, _) = await createDeck();
+        final stats = {
+          for (final item in await repository.listDecksWithStats())
+            item.deck.id: item,
+        };
+        expect(stats[deck.id]!.totalCount, 6);
+        expect(stats[deck.id]!.typeCounts, {
+          'single_choice': 2,
+          'multi_choice': 1,
+          'judge': 1,
+          'fill_blank': 1,
+          'short_answer': 1,
+        });
+        expect(stats[singleTypeDeck.id]!.typeCounts, {'single_choice': 1});
+
+        for (final (type, expectedOrder) in [
+          (null, [0, 1, 2, 3, 4, 5]),
+          ('', [0, 1, 2, 3, 4, 5]),
+          ('choice', [0, 1, 5]),
+          ('single_choice', [0, 5]),
+          ('multi_choice', [1]),
+          ('judge', [2]),
+          ('fill_blank', [3]),
+          ('short_answer', [4]),
+          ('unknown', <int>[]),
+        ]) {
+          final questions = await repository.listDeckQuestions(
+            deck.id,
+            questionType: type,
+          );
+          expect(
+            questions.map((q) => q.orderIndex),
+            expectedOrder,
+            reason: '$type',
+          );
+        }
+      },
+    );
+
+    test('combines review membership, deck, and type filters', () async {
+      final deck = await repository.createDeckWithQuestions(
+        title: '复习题库',
+        questions: const [
+          _question,
+          ParsedExamQuestion(
+            stem: '多项符合条件',
+            options: ['甲', '乙'],
+            answer: 'A,B',
+          ),
+          ParsedExamQuestion(
+            questionType: 'judge',
+            stem: '判断题干',
+            answer: 'true',
+          ),
+          _question,
+        ],
+      );
+      final (_, otherQuestions) = await createDeck();
+      final questions = await repository.listDeckQuestions(deck.id);
+      for (final question in [...questions.take(3), ...otherQuestions]) {
+        await repository.recordAnswer(
+          questionId: question.id,
+          userAnswer: '错误答案',
+          isCorrect: false,
+        );
+        await repository.toggleFavorite(question.id);
+      }
+      for (final list in [repository.listWrongBook, repository.listFavorites]) {
+        final choices = await list(deckId: deck.id, questionType: 'choice');
+        expect(choices.map((q) => q.id), [questions[0].id, questions[1].id]);
+        expect((await list(questionType: 'judge')).single.id, questions[2].id);
+        expect(await list(deckId: deck.id, questionType: ''), hasLength(3));
+        expect(await list(questionType: 'single_choice'), hasLength(2));
+      }
+    });
+
+    test(
       'batch imports 120 ordered questions and appends more than 1000',
       () async {
         final deck = await repository.createDeckWithQuestions(
