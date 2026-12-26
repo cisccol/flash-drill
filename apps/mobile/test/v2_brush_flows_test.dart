@@ -64,6 +64,38 @@ void main() {
     },
   );
 
+  brushWidgetTest('390 × 844 shows the About sheet and both credits', (
+    app,
+    tester,
+  ) async {
+    await app.launch();
+    await app.tap(app.tab('我的'));
+    final about = find.widgetWithText(ListTile, '关于');
+    await tester.scrollUntilVisible(about, 150);
+    await tester.drag(
+      find.byType(ListView).hitTestable().last,
+      const Offset(0, -100),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Flash Drill · v2.2.1'), findsOneWidget);
+    await app.tap(about);
+
+    final sheet = find.byType(BottomSheet);
+    for (final label in [
+      '错题小助手 · Flash Drill',
+      '版本 v2.2.1',
+      '制作人员',
+      'caishen',
+      'jacksakuya',
+    ]) {
+      expect(
+        find.descendant(of: sheet, matching: find.text(label)).hitTestable(),
+        findsOneWidget,
+      );
+    }
+    expect(tester.takeException(), isNull);
+  });
+
   brushWidgetTest('shows only present types and hides filters for one type', (
     app,
     tester,

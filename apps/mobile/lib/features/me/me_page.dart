@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_providers.dart';
+import '../../app/app_theme.dart';
 import '../../core/database/deck_repository.dart';
 import '../../core/network/ai_provider_presets.dart';
 import '../../core/network/gateway_settings.dart';
@@ -24,6 +25,78 @@ class _MePageState extends ConsumerState<MePage> {
   Future<void> _settings() async {
     await context.push('/settings');
     if (mounted) ref.invalidate(gatewayStatusProvider);
+  }
+
+  Future<void> _showAbout() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (context) {
+        final theme = Theme.of(context);
+        final brush = BrushColors.of(context);
+        final secondaryText = theme.textTheme.bodyMedium?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+        );
+        return SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(24, 4, 24, 28),
+            child: SizedBox(
+              width: double.infinity,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 60,
+                    height: 60,
+                    decoration: BoxDecoration(
+                      gradient: brush.heroGradient,
+                      border: Border.all(color: brush.heroBorder),
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    child: Icon(
+                      Icons.bolt_rounded,
+                      size: 32,
+                      color: brush.heroInk,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    '错题小助手 · Flash Drill',
+                    style: theme.textTheme.titleLarge,
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 4),
+                  Text('版本 v2.2.1', style: secondaryText),
+                  const SizedBox(height: 12),
+                  Text(
+                    '极简刷题 · 智能错题本 · 主流 AI 模型直连',
+                    style: secondaryText,
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 20),
+                  const Divider(),
+                  const SizedBox(height: 12),
+                  Text('制作人员', style: theme.textTheme.titleSmall),
+                  const SizedBox(height: 8),
+                  const Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: [
+                      Chip(label: Text('caishen')),
+                      Chip(label: Text('jacksakuya')),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
   }
 
   Future<void> _restoreStarter() async {
@@ -112,6 +185,13 @@ class _MePageState extends ConsumerState<MePage> {
                     title: const Text('恢复体验题库（16 题）'),
                     enabled: !_restoring,
                     onTap: _restoring ? null : _restoreStarter,
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.info_outline_rounded),
+                    title: const Text('关于'),
+                    subtitle: const Text('Flash Drill · v2.2.1'),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: _showAbout,
                   ),
                 ],
               ),
